@@ -1,0 +1,236 @@
+\documentclass[12pt,a4paper,oneside]{book}
+\usepackage{amsmath}
+% \usepackage[utf8]{inputenc}
+\usepackage[utf8]{vntex, inputenc}
+\usepackage[english]{babel}
+\usepackage[top=2cm,bottom=3cm,left=3cm,right=2cm]{geometry}
+\usepackage{graphicx}
+\graphicspath{{image/}}
+\usepackage{lipsum}
+\usepackage{titlesec}
+\usepackage{lmodern}
+\usepackage{subcaption}
+\usepackage[table, dvipsnames]{xcolor}
+\usepackage{amsfonts}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand\righttab[1][3.5cm]{\hspace*{#1}}
+\newcommand\tab[1][0.25cm]{\hspace*{#1}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage{amsthm}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \usetikzlibrary{calc}
+% \fancyhead{}
+\fancyhead[L]{\ifnum\value{chapter}>0 Chapter \thechapter \fi}
+\fancyhead[R]{}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \usepackage{apacite}
+% \addbibresource{ref.bib}
+\usepackage{biblatex}
+\addbibresource{ref.bib}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage{multicol}
+\usepackage{multirow}
+\setlength{\columnsep}{1cm}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{fancyvrb}
+\newtheorem{theorem}{Definition}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% for adjustwidth environment
+\usepackage[strict]{changepage}
+
+% for formal definitions
+\usepackage{framed}
+
+% environment derived from framed.sty: see leftbar environment definition
+\definecolor{formalshade}{rgb}{0.95,0.95,0.95}
+
+\newenvironment{formal}{%
+  \def\FrameCommand{%
+    \hspace{2pt}%
+    {\color{black}\vrule width 2pt}%
+    {\color{formalshade}\vrule width 4pt}%
+    \colorbox{formalshade}%
+  }%
+  \MakeFramed{\advance\hsize-\width\FrameRestore}%
+  \noindent\hspace{-4.55pt}% disable indenting first paragraph
+  \begin{adjustwidth}{}{7pt}%
+  \vspace{2.5pt}\vspace{2.5pt}%
+}
+{%
+  \vspace{2pt}\end{adjustwidth}\endMakeFramed%
+}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage[justification=centering]{caption}
+\newcommand*{\captionsource}[2]{%
+  \caption[{#1}]{%
+    #1%
+    \\
+    source: #2%
+  }%
+}
+
+\usepackage{tikz}
+\usepackage{calc}
+\usetikzlibrary{positioning,shadows,arrows,trees,shapes,fit}
+
+%Options: Sonny, Lenny, Glenn, Conny, Rejne, Bjarne, Bjornstrup
+\usepackage[Bjornstrup]{fncychap}
+
+% For vietnamese typing
+% \usepackage{english}
+% \usepackage[english]{label}
+% For url link reference
+\usepackage{hyperref}
+
+% For chapter name reference
+\usepackage{nameref}
+
+% For code block inserting
+\usepackage{listings}
+\renewcommand{\lstlistingname}{Code}
+
+\lstset{numbers=left, xleftmargin=2em,frame=single,framexleftmargin=1.5em}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,keepspaces=false}
+
+\usetikzlibrary{decorations, decorations.text, backgrounds}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{1,1,1}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=none,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
+% Support listing
+\definecolor{lightgray}{rgb}{.9,.9,.9}
+\definecolor{darkgray}{rgb}{.4,.4,.4}
+\definecolor{purple}{rgb}{0.59, 0.44, 0.84}
+\definecolor{alizarin}{rgb}{0.82, 0.1, 0.26}
+\definecolor{bisque}{rgb}{0.8, 0.46, 0.0}
+\definecolor{lightskyblue}{rgb}{0.06, 0.75, 0.99}
+\definecolor{persianblue}{rgb}{0.0, 0.4, 0.65}
+% PHP language
+
+\lstdefinelanguage{PHP}{
+  basicstyle=\linespread{0.83}\small\ttfamily,
+  keywords={isset, is_string, eval},
+  keywordstyle=\color{persianblue},
+  ndkeywords={if, else, elseif, coninue, break, return, php, function},
+  ndkeywordstyle=\color{purple}\bfseries,
+  identifiers,
+  identifierstyle=\color{bisque},
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  commentstyle=\color{green}\ttfamily,
+  stringstyle=\color{alizarin}\ttfamily,
+  morestring=[b]',
+  morestring=[b]"
+ }
+ 
+ %table
+ \newcolumntype{P}[1]{>{\centering\arraybackslash}p{#1}}
+
+ % change item number list
+
+ % \renewcommand{\labelenumi}{\roman{enumi}}
+ 
+\begin{document}
+
+\frontmatter
+
+\input{titlepage.tex}
+
+\chapter*{Assurance}\label{chap:thank}
+\input{Chapters/assurance.tex}
+
+\chapter*{Acknowledgement}\label{chap:thank}
+\input{Chapters/thank.tex}
+
+\chapter*{Abstract}\label{chap:summary}
+\input{Chapters/summary.tex}
+
+\tableofcontents
+
+\listoffigures
+
+\listoftables
+
+\chapter*{List of Abbriviations}
+
+\begin{tabular}{ll}
+    \texttt{SQLi} & SQL injection \\
+    \texttt{XSS} & Cross-site Scripting \\
+    \texttt{CPG} & Code Property Graph \\
+    \texttt{AST} & Abstract Syntax Tree \\
+    \texttt{CFG} & Control Flow Graph \\
+    \texttt{PDG} & Program Dependence Graph \\
+    \texttt{SDG} & System Dependence Graph \\
+    \texttt{AI} & Artificial Inteligent \\
+    \texttt{ML} & Machine Learning \\
+    \texttt{DFS} & Depth First Search \\
+    \texttt{MMRFS} & Maximal Marginal Relevance Feature Selection \\
+    \texttt{LSTM} & Long Short Term Memory \\
+    \texttt{DL} & Deep Learning \\
+    \texttt{GCN} & Graph Convolution Networks \\
+    \texttt{DGCNN} & Deep Graph Convolutional Neural Network \\
+    \texttt{CBOW} & Continuous Bag of Words \\
+    \texttt{CNN} & Convolutional Neural Network \\
+\end{tabular}
+
+\mainmatter
+
+\chapter{Introduction}\label{chap:introduction}
+\input{Chapters/introduction.tex}
+
+\chapter{Background}\label{chap:background}
+\input{Chapters/background.tex}
+
+\chapter{Related-tools and works}\label{chap:related-work}
+\input{Chapters/related-work.tex}
+
+\chapter{Proposed-method and experiments}\label{chap:propose-method}
+\input{Chapters/propose-method}
+
+\chapter{Implementation}\label{chap:implement}
+\input{Chapters/implement}
+
+\chapter{Testing and evaluation}\label{chap:evaluate}
+\input{Chapters/evaluate.tex}
+
+\chapter{Conclusion}\label{chap:conclusion}
+\input{Chapters/conclusion.tex}
+
+\printbibliography
+
+% \bibliographystyle{plain}
+% \bibliography{ref}
+    
+\end{document}

@@ -1,0 +1,66 @@
+\section{Motivation}
+Web applications are gaining popularity as they offer quick and convenient services to users, serving as a bridge to access critical information in areas like social networks, online shopping, and financial transactions. However, their widespread use also makes them a prime target for cyberattacks. Given the increasing frequency and sophistication of attacks, companies and organizations must prioritize the implementation of robust security measures for their web applications. \\
+
+However, the process of identifying and fixing security vulnerabilities often requires time, expertise, and significant financial investment. Some popular solutions used to strengthen the security of web applications include:\\
+\begin{itemize}
+    \item Performing security vulnerability assessments in the source code of the application is also a method studied in this research project.    
+    
+    \item Organize ``bug bounty``\footnote{\texttt{Bug bounty:} A program that allows external hackers to participate in searching for security vulnerabilities, with each security vulnerability being rewarded based on its severity and potential impact.} programs. Establishing reward mechanisms based on the severity of vulnerabilities and publicly disclosing the scope that needs to be directly assessed on the company's website or through platforms like ``HackerOne``\footnote{\texttt{HackerOne:} 
+The most popular bug bounty platform today, \url{https://hackerone.com}}, allows external security experts to join, search for, and report security vulnerabilities in the application. 
+    \item Using the firewall services of security-focused enterprises, where typical web applications are placed under the protection of a proxy layer called ``Web Application Firewall (WAF)``\footnote{\texttt{Web application firewall:} Firewall protecting web applications.}.
+\end{itemize}
+\newpage
+The aforementioned solutions are widely employed across numerous web applications to mitigate the risk of malicious attacks, but they do have certain limitations. Engaging in bug bounty programs necessitates companies to establish enticing reward policies to attract highly skilled experts. The process of verifying vulnerabilities, confirming their legitimacy, and dispensing bounties can be resource-intensive and time-consuming. Additionally, a considerable number of web applications are owned by small and medium-sized enterprises, which may lack the budget or support team required for a bug bounty program. Utilizing Web Application Firewalls (WAF) from security-focused enterprises may not always provide highly effective protection. This is primarily because this method typically adds an external layer of defense to the application without actively identifying and addressing security vulnerabilities to enhance the web application's overall security. Furthermore, WAFs operate on rule-based, blacklist-style patterns, leading to the blocking of access to applications suspected of being malicious. However, this approach is not always efficient and can result in WAFs incorrectly classifying legitimate accesses as malicious (false positives), adversely affecting the user experience.\\
+
+In addition to the previously discussed methods, the first solution involves an in-house verification process within the company, typically performed on the application's source code. This approach not only reduces costs associated with external services but also enables prompt remediation of any identified security vulnerabilities. As a result, it emerges as the most practical method and is applicable to a wide range of companies.\\
+
+The source code serves as a comprehensive repository of information regarding the application's structure, functionality, execution flow, and other critical aspects. To extract this information, application analysis is performed using two commonly employed methods are static analysis and dynamic analysis. Static analysis involves scrutinizing the source code without executing the program, enabling the detection of issues in the early stages of development. On the other hand, dynamic analysis entails real-time testing and evaluation of the program during execution, aiming to uncover vulnerabilities while the program is running rather than solely relying on source code review. However, the source code review process can be time-consuming, given that a complete web application is typically constructed from a substantial source code base. To streamline vulnerability assessments, numerous security analysis tools have been developed. Nonetheless, these tools have certain limitations, including their inability to detect intricate vulnerabilities, the occurrence of false positives in identifying secure code segments, and a lack of adaptability in addressing emerging types of vulnerabilities.\\
+
+Machine learning (ML) is a branch of Artificial Intelligence (AI) that focuses on building applications capable of learning (extracting and using valuable information) from data and improving their accuracy over time without the need for specific programming. Emerging techniques like machine learning open up new ways to address complex problems. \\
+
+Deep learning (DL) is a branch of machine learning that uses neural networks with multiple layers to model and solve complex problems. Deep learning algorithms learn representations of data through layer-by-layer transformations, making them highly effective for tasks requiring large amounts of labeled data. In this project, we leverage deep learning techniques to automate the process of source code analysis, intending to detect the presence of certain security vulnerabilities in web applications.
+
+\section{Objective}
+    % \subsection{Mục tiêu}
+   This project is carried out to investigate PHP source code analysis methods with the support of deep learning techniques, to effectively find several Taint-style security vulnerabilities in web applications. It will then develop a vulnerability detection tool in web applications. Specifically, the project aims to address four fundamental tasks:
+    \begin{itemize}
+        \item The most comprehensive representation of the extracted information from source code. 
+        \item Mapping information from the source code into suitable feature profiles to facilitate the deep learning process.
+        \item Classifying source code based on the features extracted in phase two to find normal source code and source code containing security vulnerabilities.
+        \item Developing a Tool Interface and Integrating Model into a Vulnerability Detection Tool
+    \end{itemize}
+    
+    \section{Scope}
+    Currently, web applications are developed using various technologies. Each programming language, technique used in the source code, and each type of security vulnerability has different structures, attributes, and characteristics that security testers need to consider. To ensure that the research content aligns with the current time and capabilities, in this project, we will focus on analyzing and processing source code with the following key features:
+    \begin{itemize}
+        \item \textbf{Programming language of the source code - PHP.} \tab PHP is a general-purpose scripting language for web development\cite{php1}. Currently, PHP still dominates the web-server-side programming languages and serves as the foundation for many web applications like Facebook, WordPress, and Tumblr. According to the W3TECHS report, PHP topped the list of programming languages used by web applications as of December 2023, with a market share of 76.5\%\cite{php2}. Because of its free and extensible nature, PHP has provided a vibrant open-source system, leading to rapid advancements in the language. This collaborative environment has yielded a wealth of resources, with nearly 139,000 repositories dedicated to PHP projects on GitHub\cite{php3}. So this project will research methods for identifying vulnerabilities in PHP source code.
+        \item \textbf{Taint-style security vulnerabilities.} \tab The open-source landscape has revolutionized PHP development, enabling faster deployment and heightened focus on core functionalities. However, this rapid growth comes with a caveat – the influx of open-source code. While it undoubtedly accelerates development, it can also introduce vulnerabilities like Cross-site scripting (XSS), SQL Injection (SQLI), and Operating System Command Injection (OSCI), collectively known as Taint-style vulnerabilities. Taint-style security vulnerabilities are a common type of security flaw, characterized by the potential for manipulated input data to be directed into a critical function through an insecure path. Injection occupied the 2017 number one spot and Cross-site scripting was the number seven. Now they’ve been consolidated under this one umbrella term which occupies the current number three position for OWASP 2023\cite{tail-style}. So these vulnerabilities specifically SQL Injection (SQLI) and Cross-site scripting (XSS) will be the focus of research in this project.
+    \end{itemize}
+% \section{Ý nghĩa thực tiễn}
+% Đề tài được nghiên cứu với mục tiêu khai thác tiềm năng của các kỹ thuật học máy trong lĩnh vực bảo mật phần mềm. Điều này có ý nghĩa quan trọng trong việc đáp ứng yêu cầu về tính riêng tư và bảo mật của xã hội hiện đại, nơi mọi thứ được vận hành bằng công nghệ và thông tin dữ liệu là tài nguyên quý giá.\\
+% \newline
+% Bên cạnh đó, đề tài còn là sự tiếp nối và mở rộng các nghiên cứu hướng đến phát triển một công cụ vừa có khả năng tự động hóa quá trình tìm kiếm lỗ hổng bảo mật và vừa hỗ trợ linh hoạt cho người thực hiện kiểm tra mã nguồn. Các phương pháp được đề xuất trong đề tài sẽ đóng góp thêm hướng giải quyết cho các bài toán con của quá trình xây dựng công cụ này.
+
+\section{Structure of the report}
+
+\subsubsection{Chapter \ref{chap:introduction} - \nameref{chap:introduction}}
+Present an overview of the issue to be addressed, objectives, and scope of the project, and highlight its practical significance.
+
+\subsubsection{Chapter \ref{chap:background} - \nameref{chap:background}}
+Introduce some important foundational knowledge relevant to the project.
+
+\subsubsection{Chapter \ref{chap:related-work} - \nameref{chap:related-work}}
+Analyze various approaches to addressing the key issues that have been explored in other literature.
+
+\subsubsection{Chapter \ref{chap:propose-method} - \nameref{chap:propose-method}}
+Present the proposed methodology for implementing the tool.
+
+\subsubsection{Chapter \ref{chap:implement} - \nameref{chap:implement}}
+Detail the steps for implementing the tool according to the proposed methodology.
+
+\subsubsection{Chapter \ref{chap:evaluate} - \nameref{chap:evaluate}}
+Perform an analysis and evaluation of the tool that has been constructed.
+
+\subsubsection{Chapter \ref{chap:conclusion} - \nameref{chap:conclusion}}
+Summarise the achievements and remaining shortcomings of the project. The proposal for future development plan.
+

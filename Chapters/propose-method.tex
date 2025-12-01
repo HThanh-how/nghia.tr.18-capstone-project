@@ -1,0 +1,367 @@
+After conducting relevant research\cite{pineline-ref1, pineline-ref2} to choose suitable approaches for the problem, we ultimately decided to propose structuring the fundamental framework of the project into three main modules. Each stage is interdependent and leverages results from the preceding module. Figure \ref{fig:architecture} provides an overview of the component design for the proposed solution. In this chapter, we will elaborate on the selected approaches to refine each module.
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=\textwidth]{images/finalStructure.png}
+    \caption[The architecture of 
+the proposed model.]{The pineline of 
+the proposed model.}
+    \label{fig:architecture}
+\end{figure}
+\newpage
+\section{Problem introduction}
+In this project, a tool for analyzing and predicting the presence of vulnerabilities in source code is proposed and implemented. The input data for the tool consists of source code files that may or may not contain security vulnerabilities. The expected outcome after the tool performs its analysis of the input source code is a prediction of the existence of vulnerabilities. The tool predicts vulnerabilities in source code with the support of machine learning and involves three main problems that need to be addressed. 
+\begin{itemize}
+    \item Source code representation
+    \item Feature extraction from the representation of source code.
+    \item Train a deep learning model to predict vulnerabilities in source code.
+\end{itemize}
+
+\section{Dataset Description}
+\label{section:4.2}
+\subsection{SARD}
+SARD (Software Assurance Reference Dataset) is a frequently updated and enlarged collection of nearly two hundred thousand test programs. These programs are deliberately crafted with documented vulnerabilities, encompassing a variety of testing scenarios that include both compact synthetic programs and more extensive ones. The primary purpose of the SARD dataset is to provide a platform for users, researchers, and developers to appraise and validate tools. It also serves as a testing ground for evaluating proposed methods related to vulnerability scanning.\\
+
+The data utilized in this project is sourced from SARD (Software Assurance Reference Dataset) and comprises artificially created code snippets specifically designed to exhibit SQL Injection (SQLi) and Cross-Site Scripting (XSS) vulnerabilities in the PHP language. These code snippets were generated using a tool developed by Bertrand Stivalet\cite{sard}. The test samples are categorized into two groups: safe and unsafe. Each sample's entire source code is encapsulated within a single file, accompanied by details about the vulnerability type and the line number where the flawed code is located. The Table \ref{table:sard} presents the total number of files and the distribution of each type.
+
+\begin{table}[h]
+\centering
+\caption[Distribution of files by vulnerability type in the datasets.]{Distribution of files by vulnerability type in the datasets.}
+\bgroup
+\begin{tabular}{c c c}
+    \hline
+    \hline
+    \textbf{Type} & \textbf{SQLi (CWE-89)} & \textbf{XSS (CWE-79)}\\ 
+    \hline
+    \hline
+    Safe  & 8640 & 6176 \\
+    \hline
+    Unsafe & 912 & 3904  \\
+    \hline
+    \hline
+\end{tabular}
+\egroup
+\label{table:sard}
+\end{table}
+\newpage
+\subsection{Dataset Processing}
+From the statistical Table \ref{table:sard}, the number of safe and unsafe files for both types of vulnerabilities is relatively large, indicating that this is an imbalanced dataset. This suggests that a machine learning classification model based on this dataset may be ineffective, and accuracy metrics alone may not accurately reflect the model's performance.\\
+
+To address this issue, we employ the undersampling method: for the set of safe files, we randomly sample to equalize the number of files between the safe class and the unsafe class (minority class). This means that we only use a random subset of these safe files to create the official dataset. Additionally, due to the very large number of files, this random sampling is necessary to avoid memory issues in subsequent steps. Furthermore, to evaluate the effectiveness of the model, various relevant metrics beyond accuracy will be considered. These metrics will be discussed in the next Chapter \ref{chap:evaluate}.\\
+
+Afterward, we proceed to split the preprocessed dataset into training, validation, and testing sets with corresponding ratios of 70\%, 10\%, and 20\%. The list of files belonging to each dataset, along with information about the error line and error type, is then pickled\footnote{Pickle is a critical part of Python's library. Pickling is the process of converting a hierarchical Python object into a binary format. Pickle uses its own conversion method (specific to Python) and is not tied to any specific conversion standard.} and stored in a system file. This helps save time by avoiding the need to rescan storage directories, and the assignment of files to sets remains fixed.\\
+To create the sets, we built an in-memory list of files that are part of the set. This list was then split into three parts; a training set, a tuning set, and a testing set where the split was 70\%, 10\% and 20\% respectively. We used the training set to train our models, the tuning set to test the models and tune their parameters, and the testing set to evaluate our models.
+We also constructed a separate list of tuples containing the file names and vulnerable lines. For the generated test cases from the SARD data set, we had an XML file containing the file names and vulnerable line numbers. 
+% For the NVD data set (section
+% 3.1) we used the acquired patch files. We considered the lines that would be removed by the patch file as the vulnerable lines.
+% The non-vulnerable files, i.e. the files that do not contain any vulnerable lines, were sampled. This means that we only used a randomized subset of these files to build our sets.
+% The reasons for sampling were two-fold; 1. sampling the non-vulnerable files was possible
+% as we had many more non-vulnerable files compared to vulnerables files, and 2. if we did
+% not sample, we would run into memory issues during the transformation step.\\
+% \newline
+% The training/tuning/testing sets and the list of vulnerable lines were then ‘pickled’. ‘Pick-ling’ [63] is the process whereby a Python object hierarchy is converted into a byte stream.
+% This byte stream can then be stored into a file and be subsequently ‘unpickled’, which is the inverse operation whereby the byte stream is converted back into an object hierarchy.
+% This has two advantages for us; 1. we do not have to rescan the directories which saves
+% processing time and 2. our sets remain fixed.
+% Having created our sets, we proceeded with the transformation step detailed in chap-
+% ter 4.
+\section{Source Code Representation}
+\subsection{The detail in Source Code Analysis}
+As mentioned in Section \ref{section:3.1}, when applying machine learning or deep learning for the detection of security vulnerabilities, it is essential to represent the source code in a manner that retains an adequate amount of syntax and semantic information pertinent to the vulnerabilities. The initial step in this undertaking involves determining the appropriate level of granularity for scrutinizing the source code. \\
+
+Adhering to the criterion of preserving the integrity of information concerning the structure and relationships between components, the most straightforward option is to treat the entire source code as a single unit for analysis. Nevertheless, in the context of real-world applications, the volume of source code can be substantial. This poses an efficiency challenge in analysis due to the inclusion of excessive redundant code, thereby failing to yield meaningful insights into vulnerabilities.\\
+
+An alternative approach is to assess the source code at the function level, wherein each function within the program is treated as a distinct unit for analysis. This approach offers an advantage in that statements and variables within a function often exhibit a closer relationship, resulting in a significantly reduced workload when analyzing a function compared to examining the entire source code. However, as discussed in Subsection \ref{subsection:2.4.2}, the characteristics of vulnerabilities in PHP web applications involve the transfer of malicious code from user input to sensitive code. Consequently, analyzing solely at the function level may not fully capture the flow of harmful data in PHP web applications.\\
+
+On the other hand, it is also possible to propose handling each line of code as a unit for detecting security vulnerabilities. However, this approach still has a major drawback, as most lines of code in a program do not contain any vulnerabilities.\\
+
+To be able to represent the majority of data flow in the program in a comprehensive way without making the analysis scope too broad, we choose the level of detail to examine the source code on a per-file basis. This is also the most appropriate choice after considering the characteristics presented in Section \ref{section:4.2} of the dataset used in this project.
+
+\subsection{Generation CPG from source code}
+\label{subsection:4.2.2}
+
+To represent the information of the source code in the labeled PHP source code dataset, we use the CPG (Code Property Graph) model\cite{php-static-analysis}, which is a combination of AST (Abstract Syntax Tree), CFG (Control Flow Graph), and PDG (Program Dependence Graph). This model provides comprehensive information about syntax, control flow, and data dependencies in the program. Thus, with any CPG graph stored in the Neo4j graph database, executing queries to find the locations of execution paths vulnerable to exploitation becomes much faster and more straightforward. \\
+
+\textbf{PHPJoern tool\footnote{\url{https://github.com/malteskoruppa/phpjoern}}.} In parallel with proposing the CPG model, the authors of the study\cite{php-static-analysis} implemented a tool to generate the CPG from PHP source code, which is PHPJoern. For convenience, we will use this tool in the implementation of the project to generate the CPG from source code. The information of the generated graph will be stored in three files \texttt{node.csv} - containing information about the nodes of the graph, \texttt{rels.csv} - containing information about the AST relationships between nodes, and \texttt{cpg\_edge.csv} - containing information about control flow and data flow.\\
+
+According to the documentation provided for the tool\cite{phpjoern-docs}, the structure of the CPG is stored in these files as follows.\\
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=\textwidth]{images/graph (2).png}
+    \caption[Illustration of the CPG generated by PHPJoern.]{Illustration of the CPG generated by PHPJoern.}
+    \label{fig:neo4jGraph}
+\end{figure}
+\begin{itemize}
+    % \item \textbf{Các nút File và Thư mục} (type:File/Directory). Hệ thống phân cấp thư mục được thể hiện bằng cách tạo một nút cho mỗi File/Thư mục và kết nối các nút này bằng các cạnh PARENT\_DIR\_OF và FILE\_OF. Các nút này cho phép xác định vị trí của mã nguồn trong hệ thống phân cấp các thư mục và tệp.
+    % \item \textbf{Các nút khai báo Cấu trúc/ Lớp} (type: Class). Một nút Lớp được tạo cho mỗi cấu trúc/lớp được xác định và kết nối với các nút File bằng các cạnh FILE\_OF. Các khai báo thuộc tính và phương thức của lớp được kết nối với các nút lớp bằng các cạnh CLASS\_OF.
+    % \item \textbf{Các nút hàm} (type: Function). Một nút được sinh ra cho mỗi hàm. Bản thân nút hàm chỉ giữ tên và chữ ký của hàm. Nút hàm còn là nút gốc trong cây AST và Đồ thị luồng điều khiển tương ứng của hàm.
+    % \item \textbf{Các nút AST} (type:various). Cây cú pháp trừu tượng AST đại diện cho cấu trúc cú pháp của mã nguồn. Biểu diễn phân cấp của AST cho thấy cách cấu trúc ngôn ngữ được cấu tạo để tạo thành cấu trúc lớn hơn. Ví dụ: một câu lệnh có thể bao gồm một biểu thức gán, bản thân nó bao gồm một giá trị bên trái và bên phải trong đó giá trị bên phải có thể chứa một biểu thức phép nhân. Các nút cây cú pháp trừu tượng được kết nối với các nút con của chúng bằng các cạnh AST\_PARENT\_OF.
+    % \item \textbf{Các nút Câu lệnh}. Đây là một tập hợp con của các nút cây AST. Các nút câu lệnh được kết nối với các nút câu lệnh khác thông qua các cạnh FLOWS\_TO và REACHES để chỉ ra luồng điều khiển và luồng dữ liệu tương ứng.
+    % \item \textbf{Các nút khai báo biến} (type: DeclStmt). Cuối cùng, các khai báo của các biến toàn cục được lưu trong các nút của câu lệnh khai báo và được kết nối với File nguồn mà chúng được chứa trong đó bằng cách sử dụng các cạnh FILE\_OF.
+    % \item Các nút Ký hiệu (type:Symbol). Data flow analysis is always performed with respect to a variable. Since our fuzzy parser needs to work even if declarations contained in header-files are missing, we will often encounter the situation where a symbol is used, which has not previously been declared. We approach this problem by creating symbol nodes for each identifier we encounter regardless of whether a declaration for this symbol is known or not. We also introduce symbols for post fix expressions such as a$\longrightarrow$b to allow us to track the use of fields of structures. Symbol nodes are connected to all statement nodes using the symbol by USE-edges and to all statement nodes assigning to the symbol (i.e., defining the symbol) by DEF-edges.
+\item \textbf{Nodes for Files and Directories} (type: File/Directory). The hierarchical file system is represented by creating a node for each File/Directory and connecting these nodes using PARENT\_DIR\_OF and FILE\_OF edges. These nodes allow determining the location of source code in the hierarchical directory and file system.
+\item \textbf{Nodes for Structure/Class Declarations} (type: Class). A Class node is created for each defined structure/class and connected to File nodes through FILE\_OF edges. Declarations of class properties and methods are connected to class nodes using CLASS\_OF edges.
+\item \textbf{Nodes for Functions} (type: Function). A node is generated for each function. The function node itself only holds the name and signature of the function. The function node also serves as the root node in the AST and the corresponding Control Flow Graph of the function.
+\item \textbf{AST Nodes} (type: various). The Abstract Syntax Tree (AST) represents the syntactic structure of the source code. The hierarchical representation of AST shows how the language structure is constructed to form larger structures. For example, a statement may include an assignment expression, which itself contains a left and right value where the right value may contain a multiplication expression. AST nodes are connected to their child nodes using AST\_PARENT\_OF edges.
+\item \textbf{Statement Nodes}. These are a subset of AST nodes. Statement nodes are connected to other statement nodes through FLOWS\_TO and REACHES edges to indicate control and data flow, respectively.
+\item \textbf{Variable Declaration Nodes} (type: DeclStmt). Finally, declarations of global variables are stored in nodes of declaration statements and connected to the source File they are contained in using FILE\_OF edges.
+\item \textbf{Symbol Nodes} (type: Symbol). Data flow analysis is always performed with respect to a variable. Since our fuzzy parser needs to work even if declarations contained in header files are missing, we will often encounter a situation where a symbol is used, which has not previously been declared. We approach this problem by creating symbol nodes for each identifier we encounter regardless of whether a declaration for this symbol is known or not. We also introduce symbols for postfix expressions such as $a\longrightarrow b$ to allow us to track the use of fields of structures. Symbol nodes are connected to all statement nodes using the symbol by USE-edges and to all statement nodes assigned to the symbol (i.e., defining the symbol) by DEF-edges.
+\end{itemize}
+
+% \paragraph{Label specific variable and function names.}
+% As discussed in Section\ref{section:2.1}, the graph-derived information offers a relatively comprehensive understanding of the program. However, given the detailed representation of function names, variables, and other elements in the nodes of the AST, utilizing the CPG directly to identify shared subgraph patterns for different types of vulnerabilities or training a model may lead to instances where no common patterns are identified. Furthermore, there is a risk of the model being overfit, relying solely on the exact names of functions and variables present in the training data.\\
+% \newline
+
+% Hence, we substitute the labels that signify the functionality of functions/variables with nodes containing their specific names in the CPG. Based on the research\cite{token}, the determination of tokens for each component in the statement can be achieved using the built-in PHP function \texttt{token\_get\_all()} and assign the corresponding \texttt{token} values to the nodes. The \texttt{token\_get\_all()} function , however, faces limitations in retrieving information about function names since all function names are syntactically parsed into the \texttt{T\_STRING} token. We use the \texttt{function\_exists()} function to evaluate whether a function is a built-in PHP function or not. Next, the tokenizer retains the function name when it is a defined function or its token is \texttt{T\_STRING}. In practical terms, certain functions may perform similar functions but are parsed into different names. To circumvent challenges during model training when encountering distinct names for similar functions, a list is considered for standardizing some functions that exhibit negligible functional differences. Table\ref{table:unify-token} standardizes the labels of some important functions related to SQLi and XSS vulnerabilities.
+% \newpage
+% \begin{table}[h!]
+% \centering
+% \caption[Unified label table for functions]{Unified label table for functions with similar functionality in PHP.}
+% \bgroup
+% \def\arraystretch{1.5}
+% \begin{tabular}{l p{0.7\textwidth}}
+%     \hline
+%     \hline
+%     \textbf{Unified token code} & \textbf{token name / function name} \\ 
+%     \hline
+%     \hline
+%     T\_INPUT & \$\_GET, \$\_POST, \$\_COOKIE, \$\_REQUEST, \$\_FILES, \$\_SERVER, \$HTTP\_GET\_VARS, \$HTTP\_POST\_VARS, \$HTTP\_COOKIE\_VARS, \$HTTP\_REQUEST\_VARS, \$HTTP\_POST\_FILES, \$HTTP\_SERVER\_VARS, \$HTTP\_RAW\_POST\_DATA, \$argc, \$argv, get\_headers,getallheaders, get\_browser, import\_request\_variables \\
+%     \hline
+%     T\_ECHO  & T\_PRINT, T\_ECHO, T\_EXIT, T\_OPEN\_TAG\_WITH\_ECHO, print\_r, printf, vprintf, trigger\_error, user\_error, odbc\_result\_all,
+% ifx\_htmltbl\_result \\
+% \hline
+%     T\_PREG & preg\_filter, preg\_grep, preg\_last\_error, preg\_match\_all, preg\_match, preg\_quote, eregi, preg\_replace\_callback, preg\_replace, ereg\_replace, ereg,
+% eregi\_replace \\
+% \hline
+%     T\_EXEC & backticks, exec, expect\_popen, passthru, pcntl\_exec, popen, eval, proc\_open, shell\_exec, system \\
+%     \hline
+%     T\_SQL & dba\_insert, dba\_fetch, dba\_delete, dbx\_query, odbc\_do, odbc\_exec, odbc\_execute, db2\_exec, db2\_execute, fbsql\_db\_query, fbsql\_query,
+% ibase\_query, ibase\_execute, ifx\_query, ifx\_do, ingres\_query, ingres\_execute, ingres\_unbuffered\_query, msql\_db\_query, msql\_query, mssql\_query,
+% sybase\_unbuffered\_query, mssql\_execute, mysql\_db\_query, mysql\_query, mysql\_unbuffered\_query, mysqli\_stmt\_execute, mysqli\_query,
+% mysqli\_real\_query, mysqli\_master\_query, oci\_execute, ociexecute, ovrimos\_exec, ovrimos\_execute, ora\_do, ora\_exec, pg\_query, pg\_send\_query,
+% pg\_send\_query\_params, pg\_send\_prepare, pg\_prepare, sqlite\_open, sqlite\_popen, sqlite\_array\_query, arrayQuery, singleQuery, sqlite\_query,
+% sqlite\_exec, sqlite\_single\_query, sqlite\_unbuffered\_query, sybase\_query \\
+%     \hline
+%     \hline
+% \end{tabular}
+% \egroup
+% \label{table:unify-token}
+% \end{table}
+\newpage
+\section{Feature normalization}
+\label{subsection: pattern-mining-step}
+The objective of this step is to normalize the properties of nodes and vertices in the Control Property Graphs (CPG) generated by the joern-php tool, while simultaneously addressing the shortcomings related to integrity and excessive reliance on human-defined features.
+% \newline
+% \begin{figure}[!h]
+%     \centering
+%     \includegraphics[width=0.8\textwidth]{images/pattern_mining_steps.png}
+%     \caption[Sơ đồ khai thác mẫu đồ thị]{Các bước của quá trình khai thác mẫu đồ thị}
+%     \label{fig:architecture}
+% \end{figure}
+\subsection{Vertex feature normalization} \label{subsection:Vertex feature normalization}
+Accordingly, when employing the Joern tool, the source code undergoes processing to generate vertices and edges. Subsequently, the vertex information is further processed and normalized into feature vectors utilizing the CodeBERT model. \\
+Accordingly, to perform vertex feature normalization, we propose three tasks as follows:
+\begin{itemize}
+    \item \textbf{Task one: Normalizing vertex types.} Table \ref{table:vertex-type} provides a breakdown of the vertex types within the CPG graph. Examining the table reveals that, following the analysis of the source code by the Joern tool, there are a total of thirty nine distinct vertex types. Each vertex type signifies a unique property and characteristic of the source code. The subsequent step involves normalizing these vertices to derive their feature vectors. This normalization process employs one-hot encoding vectors, wherein each value is transformed into a binary vector containing only 1 or 0. The detailed operational principle and implementation steps of the one-hot encoding process are outlined in the articles\cite{one-hot-1} and\cite{one-hot-2} Consequently, post-encoding, the vertex types are transformed into vectors of uniform length, with each vector being distinct.
+    % \item \textbf{Task 2: Normalizing the code on the vertex} We suggest utilizing the Word2Vec model for standardizing these codes. Word2Vec is a technique that represents a word as a distribution related to the remaining words\cite{one-hot-1}\cite{one-hot-2}. It employs a 2-layer neural network with a single hidden layer. The input to the model is a large corpus, and the output is a vector space where each unique word in the corpus is linked to a corresponding vector. Word2Vec creates a distributed representation of a word using a multidimensional vector. Each word is denoted by the set of weights assigned to each element in it. Unlike a one-to-one connection between an element in the vector and a word, Word2Vec spreads the word representation across all elements in the vector, with each element contributing to the definition of numerous words. Word2Vec comprises two models, Skip-gram and CBOW\cite{one-hot-1}\cite{one-hot-2}. This project exclusively employs the Skip-gram model to analyze and standardize functions. In the Skip-Gram model, the input is a word in the sentence, and the algorithm considers the words surrounding it. The number of surrounding words taken into account is referred to as the "window size." To facilitate training, the word is vectorized and fed into the network to construct a dictionary from the text dataset. Subsequently, a one-hot vector is employed to describe each word in the dictionary. Essentially, the Skip-gram model consists of three main components: Input, Hidden layer, and Output layer.
+    \item \textbf{Task two: Normalizing the code on the vertex.} After some experiments we suggest utilizing the CodeBERT model for standardizing these codes. CodeBERT can accurately identify and extract code snippets from textual data, even if they are embedded within other text formats like documentation or comments. This ability makes it ideal for pre-processing data for normalization tasks. Besides it can extract the meaning and intent behind code, understanding the purpose of each variable, function, and statement. This semantic awareness ensures that standardization efforts preserve the functionality of the code.
+    % Word2Vec is a technique that represents a word as a distribution related to the remaining words\cite{one-hot-1}\cite{one-hot-2}. It employs a 2-layer neural network with a single hidden layer. The input to the model is a large corpus, and the output is a vector space where each unique word in the corpus is linked to a corresponding vector. Word2Vec creates a distributed representation of a word using a multidimensional vector. Each word is denoted by the set of weights assigned to each element in it. Unlike a one-to-one connection between an element in the vector and a word, Word2Vec spreads the word representation across all elements in the vector, with each element contributing to the definition of numerous words. Word2Vec comprises two models, Skip-gram and CBOW\cite{one-hot-1}\cite{one-hot-2}. This project exclusively employs the Skip-gram model to analyze and standardize functions. In the Skip-Gram model, the input is a word in the sentence, and the algorithm considers the words surrounding it. The number of surrounding words taken into account is referred to as the "window size." To facilitate training, the word is vectorized and fed into the network to construct a dictionary from the text dataset. Subsequently, a one-hot vector is employed to describe each word in the dictionary. Essentially, the Skip-gram model consists of three main components: Input, Hidden layer, and Output layer.
+    \item \textbf{Task three: Synthesizing vertex information.} In this step, we merge the two vectors derived from Task one and Task two into a unified vector that signifies the node within the graph. Consequently, leveraging discrete information obtained after collection and analysis by the Joern tool, the research incorporates certain Natural Language Processing (NLP) techniques, such as CodeBERT and One-hot encoding, to standardize this information. The standardized information encompasses critical values and features that characterize the vertices of the graph. These features encapsulate various details about the source code, encompassing both code with vulnerabilities and regular source code.
+\end{itemize}
+\newpage
+\begin{table}[h] 
+\centering
+\caption[Vertex types of source code when analyzing into CPG graph.]{Vertex types of source code when analyzing into CPG graph.}
+\label{table:vertex-type}
+\bgroup
+ \setlength{\tabcolsep}{50pt}
+\def\arraystretch{1.5}
+\begin{tabular}{c l}
+    \hline
+    \hline
+    No & \textbf{Vertex type} \\ 
+    \hline    
+    \hline       
+     1 & File\\
+    \hline
+     2 &    AST\_TOPLEVEL\\
+    \hline
+      3 &   CFG\_FUNC\_ENTRY\\
+    \hline
+        4 &  CFG\_FUNC\_EXIT \\
+    \hline
+        5 &   AST\_STMT\_LIST  \\
+    \hline
+          6 &    AST\_ASSIGN  \\
+    \hline
+            7 &     AST\_VAR  \\
+    \hline
+          8 &        string  \\
+    \hline
+          9 &      AST\_CALL \\
+    \hline
+        10 &       AST\_NAME  \\
+    \hline
+       11 &    AST\_ARG\_LIST \\
+    \hline
+     12 &   AST\_ENCAPS\_LIST  \\
+    \hline
+      13 &         AST\_ECHO  \\
+    \hline
+     14 &    AST\_BINARY\_OP  \\
+    \hline
+      15 &        AST\_WHILE  \\
+    \hline
+       16 &       AST\_CLASS  \\
+    \hline                    
+     17 &        AST\_METHOD  \\
+    \hline
+      18 &   AST\_PARAM\_LIST  \\
+    \hline
+      19 &      AST\_RETURN  \\
+    \hline       
+    \hline
+\end{tabular}
+\egroup
+\end{table}
+\newpage
+\begin{table}[h]
+\centering
+\bgroup
+ \setlength{\tabcolsep}{50pt}
+\def\arraystretch{1.5}
+\begin{tabular}{c l }
+    \hline
+    \hline
+    No &\textbf{Vertex type} \\ 
+    \hline    
+    \hline 
+         20&      AST\_DIM \\
+    \hline
+        21&       integer \\
+    \hline
+          22&     AST\_NEW \\
+    \hline
+    23&   AST\_METHOD\_CALL \\
+    \hline
+         24&       AST\_IF \\
+    \hline 
+        25&   AST\_IF\_ELEM \\
+    \hline
+         26&    AST\_CONST \\
+    \hline
+     27&   AST\_PROP\_GROUP \\
+    \hline
+      28&   AST\_PROP\_DECL \\
+    \hline
+     29&    AST\_PROP\_ELEM \\
+    \hline
+      30&        AST\_PROP \\
+    \hline
+      31&       AST\_ARRAY \\
+    \hline
+     32&  AST\_ARRAY\_ELEM \\
+    \hline
+    33&   AST\_SHELL\_EXEC \\
+    \hline
+      34&   AST\_UNARY\_OP \\
+    \hline   
+    35&       AST\_CAST \\
+    \hline
+   36&   AST\_ASSIGN\_OP  \\
+    \hline
+       37&      double \\
+    \hline
+       39&   AST\_PARAM \\
+    \hline
+ 39&   AST\_CONDITIONAL \\
+    \hline
+    \hline
+\end{tabular}
+\egroup
+\end{table}
+\newline
+\subsection{Edge feature normalization} \label{subsection: Edge feature normalization}
+The edge types in the graph, as analyzed by the Joern tool, are detailed in Table \ref{table:edge-type}. The table reveals the identification of six distinct edge types through the Joern tool analysis. To standardize the edge information, the paper employs one-hot encoding. The process for conducting one-hot encoding is outlined in task one within the Subsection \ref{subsection:Vertex feature normalization} of the project.
+\newpage
+\begin{table}[h] 
+\centering
+\caption[Edge types of source code when analyzing into CPG graph.]{Edge types of source code when analyzing into CPG graph.}
+\label{table:edge-type}
+\bgroup
+\def\arraystretch{1.5}
+ \setlength{\tabcolsep}{50pt}
+\begin{tabular}{l p{5cm}}
+    \hline
+    \hline
+    No &\textbf{Edge type} \\ 
+    \hline    
+    \hline
+          1&     ENTRY \\
+    \hline
+          2&     EXIT  \\
+    \hline
+     3&  FILE\_OF  \\
+    \hline
+           4&     FLOWS\_TO  \\
+    \hline 
+      5&     PARENT\_OF  \\
+    \hline
+        6&     REACHES  \\    
+    \hline
+    \hline
+\end{tabular}
+\egroup
+\end{table}
+
+
+\subsection{Source code feature synthesis}
+Consequently, following the procedures outlined in the Subsections \ref{subsection:Vertex feature normalization} and \ref{subsection: Edge feature normalization}, information regarding the edges and vertices of the CPG graph has been calculated and normalized. Subsequently, this information is amalgamated into an information profile, providing a detailed description of the characteristics and features of the source code. The profile encompasses numerous nodes and edges. It is believed that proposing the construction of a source code information profile based on the analysis of vertices and edges in the CPG graph brings significant value in illustrating the characteristics of the source code.
+
+\section{Source code feature extraction}
+As explained earlier, the representation of data is intricate, with the source code being depicted on a directed CPG graph featuring a multi-edge multi-node structure. Applying this data directly to a standard classification model yields limited effectiveness. Consequently, in this project, a proposal is made to leverage a deep learning graph network for the further extraction and normalization of source code features in the form of a CPG graph. Specifically, the deep learning graph network chosen for this project is the DGCNN model\cite{dgcnn}. Although deep learning graph networks have been extensively explored and employed across various domains, their application in the specific task of source code vulnerability classification has been relatively constrained\cite{srcod1, srcod2, srcod3}.
+\newpage
+\section{Source code classification}
+To categorize source code into vulnerabilities and normal code, the model employs two layers: the Fully Connected Layer and the Softmax Layer.
+\begin{itemize}
+    \item \textbf{Fully Connected Layer:} This layer, also known as the dense layer, connects every neuron to every neuron in the preceding layer. In the context of source code classification, the fully connected layer is instrumental in learning intricate relationships and patterns present in the extracted features from the CPG graph. The neurons in this layer collectively contribute to capturing the relevant information for distinguishing between vulnerable and normal source code.
+    \item \textbf{Softmax Layer:} Following the fully connected layer, the softmax layer is employed for the final classification. This layer transforms the input values into a probability distribution, where each class (vulnerability or normal) is assigned a probability score. The class with the highest probability is then considered as the predicted category for the given source code.    
+\end{itemize}
+In essence, these layers in the deep learning model work together to learn and capture the intricate patterns and relationships within the source code features extracted from the CPG graph, ultimately enabling effective classification between vulnerable and normal source code.
+
+
+% \subsection{Mô tả bài toán}
+% Sau khi đã có được tập các mẫu phổ biến để sử dụng như các đặc trưng cho mô hình học máy, yêu cầu của bước tiếp theo là xây dựng một mô hình học máy phù hợp để thực hiện dự đoán lỗ hổng. Để làm điều này, trước tiên cần chuẩn hóa nhiệm vụ dự đoán lỗ hổng về một bài toán có thể được xử lí bằng các giải thuật học máy hiện có. Trước hết, vì yêu cầu hàng đầu đối với mô hình học máy cho bước này là phải đưa ra được dự đoán của sự tồn tại hay không tồn tại một số lỗ hổng trong mã nguồn, ta có thể quy no về nhóm bài toán phân loại (classification problem). Đối với loại bài toán này, có hai hướng tiếp cận được đề xuất. Một là đối với mỗi lỗ hổng cần xem xét sẽ một mô hình phân loại mã nguồn thuộc lớp có hay không có lỗ hổng đó - tức bài toán phân loại hai lớp. Hai là xem xét đồng thời tất cả các lỗ hổng và coi đây là bài toán phân loại nhiều lớp.\\
+% \newline
+% Chúng tôi thực hiện phân tích mức độ phù hợp của hai cách trên và lựa chọn phương pháp một, xem bước dự đoán như một bài toán phân loại hai lớp. Việc sử dụng phương pháp này đem lại những ưu thế nhất định so với việc xem xét nó như bài toán phân loại nhiều lớp, cụ thể.
+% \begin{itemize}
+%     \item Đối với bài toán phân loại hai lớp, đầu ra dự kiến chỉ có hai giá trị là 0 (đại diện cho việc mã nguồn không chứa lỗ hổng đang xem xét) và 1 (đại diện cho việc mã nguồn có chứa lỗ hổng đang xem xét). Trong khi đó, nếu coi đây là bài toán nhiều lớp, nghĩa là xem xét trong mã nguồn tồn tại những loại lỗ hổng nào, số lượng lớp cần phân loại sẽ tăng theo cấp số mũ đối với số lượng loại lỗ hổng được xem xét. Ví dụ, với hai lỗ hổng SQLi và XSS, các lớp được phân loại cho mã nguồn sẽ là: Không tồn tại lỗ hổng nào, chỉ tồn tại lỗ hổng SQLi, chỉ tồn tại lỗ hổng bảo mật XSS, tồn tại cả lỗ hổng SQLi và XSS. Như vậy, nếu có $n$ lỗ hổng được kiểm tra, ta có $2^n$ lớp được dự đoán cho mã nguồn. Điều này khiến bài toán trở nên phức tạp một cách không cần thiết.
+%     \item Tương ứng với số lượng lớp được dự đoán, việc mô hình bài toán thành dạng phân loại hai lớp cho phép mô hình học cách phân loại hiệu quả trên không gian đặc trưng nhỏ hơn (chỉ gồm các đặc trưng liên quan tới một lỗ hổng) so với bài toán phân loại nhiều lớp (gồm đặc trưng phân loại của tất cả các lỗ hỗng). Như đã phân tích ở Mục \ref{subsection: pattern-mining-step}, điều này chỉ làm tăng độ phức tạp của quá trình huấn luyện mô hình và tiêu tốn nhiều thời gian xử lí.
+% \end{itemize}
+% \subsection{Mô tả dữ liệu đầu vào}
+% Với các mẫu phổ biến có được từ bước khai thác đồ thị, chúng tôi xây dựng bộ dữ liệu trung gian chứa giá trị các vector đặc trưng tương ứng với mã nguồn trong bộ dữ liệu ban đầu để đưa vào huấn luyện mô hình học máy. Các bước tạo vector đặc trưng như sau
+% \begin{enumerate}
+%     \item Mã nguồn được đưa vào công cụ PHPJoern để  sinh ra đồ thị CPG tương ứng.
+%     \item Các mẫu đặc trưng lần lượt được kiểm tra xem có xuất hiện trong đồ thị CPG của mã nguồn hay không.
+%     \item Nếu mẫu có tồn tại, giá trị tương ứng trong vector đặc trưng là 1, nếu mẫu không tồn tại, giá trị được điền vào là 0.
+%     \item Đi kèm với vector đặc trưng, thông tin về nhãn được xác định tương ứng của mã nguồn cũng sẽ được lưu trữ.
+% \end{enumerate}
+% \subsection{Các mô hình dự đoán}
+% Có nhiều mô hình phân loại cơ bản có thể được sử dụng để giải quyết bài toán phân loại nhị phân đã nêu ở trên, bao gồm
+% \begin{itemize}
+%     \item Logistic Regression
+%     \item Support Vector Machine
+%     \item Naive Bayes
+%     \item Decision Tree
+% \end{itemize}
+% Tuy nhiên, một đặc điểm cần lưu ý là các mô hình riêng lẻ trên dễ gặp các vấn đề liên quan tới bias~\footnote{\textbf{Bias:} Bias là sự sai khác giữa dự đoán trung bình của mô hình chúng ta xây dựng với giá trị thực tế. Một mô hình với trị số bias cao đồng nghĩa với việc mô hình đó không quan tâm nhiều tới dữ liệu huấn luyện, khiến cho mô hình trở nên quá đơn giản.} và variance~\footnote{\textbf{Variance:} Variance đặc trưng cho mức độ phân tán của giá trị dự đoán của điểm dữ liệu. Mô hình với mức độ variance cao tập trung quá nhiều vào dữ liệu huấn luyện và không có tính tổng quát trên dữ liệu chưa được tiếp xúc. Dẫn đến mô hình đạt được kết quả cực kì tốt trên tập dữ liệu huấn luyện, nhưng kết quả với tập dữ liệu kiểm thử lại rất tệ.}. Để giải quyết vấn đề này, các phương pháp học kết hợp có thể được sử dụng. Phương pháp học kết hợp là một kỹ thuật học máy kết hợp một số mô hình cơ bản để thu được kết quả dự đoán cuối cùng. Kết quả này có khả năng dự đoán tốt hơn kết quả của bất kỳ mô hình dữ đóan độc lập nào cấu thành nó. Có hai phương thức chính để kết hợp các mô hình học máy
+% \begin{itemize}
+%     \item Bagging: Huấn luyện một loạt các mô hình riêng lẻ song song. Mỗi mô hình được huấn luyện bởi một tập hợp con dữ liệu ngẫu nhiên
+%     \item Boosting: Huấn luyện một loạt các mô hình riêng lẻ theo cách tuần tự. Mỗi mô hình cá nhân học hỏi từ những sai lầm của mô hình trước đó.
+% \end{itemize}
+% Random Forest là một mô hình học kết hợp sử dụng bagging làm phương pháp tổng hợp và cây quyết định (Decision Tree) làm mô hình cơ bản. \\
+% \newline
+% Trong luận văn này, chúng tôi sẽ sử dụng Decision Tree và SVM làm đại diện cho mô hình phân loại cơ bản và Random Forest là đại diện của các thuật toán tổng hợp, vừa để kiểm tra tính khả thi khi sử dụng các mô hình học máy để nhận diện lỗ hổng bảo mật và đánh giá mức độ hiệu quả của hai loại mô hình cơ bản và tổng hợp.
+
+
+% \newpage
+

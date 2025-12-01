@@ -1,0 +1,422 @@
+% \section{Testing and Experimentation Plan}
+
+% \section{Results Evaluation}
+In this chapter, we conducted experiments and evaluations to identify the most suitable parameters for the model and then compared the best model with the previous approach\cite{minhngoc-thesis}.
+% \section{CPG generation evaluation}
+% The generation of the CPG graph is predominantly managed by the PHPJoern tool. In this section, we aim to assess the efficacy of the PHPJoern tool by delving into its functionality. Figure\ref{fig:code_vs_graph} visually depicts the relationship between the size of the generated CPG (measured by the number of nodes) and the size of the source code (quantified by the number of lines).
+
+% \begin{figure}[h]
+%     \centering
+%     \includegraphics[width=0.82\textwidth]{images/Figure_1a.png}
+%     \caption[The size of the generated graphs in comparison to the size of the source code]{The size of the generated graphs in comparison to the size of the source code}
+%     \label{fig:code_vs_graph}
+% \end{figure}
+% \newpage
+% \noindent It can be observed that the generated number of nodes is approximately two to three times the number of lines present in the source code. However, when juxtaposed with the number of tokens that would be considered when opting for a representation akin to natural language, the structural representation crafted by PHPJoern holds a substantial advantage in terms of efficiency in storage and processing resources.\\
+% \newline
+% Furthermore, the execution time of the graph creation step is also taken into account (Figure\ref{fig:time_vs_graph}). For source code within the dataset spanning from 40 to 70 lines, the time required to create the corresponding CPG graph remains below 1.5 seconds. While this execution time might be inconsequential when considering the graph generation for an individual source code file, it becomes significant when dealing with a large number of source code files in the dataset that need to be represented as CPG graphs (Table\ref{table:cpg-gen-time}). Hence, the tool is intentionally designed to minimize the necessity for repeating the graph creation step for source code by efficiently storing the generated graphs in a PostgreSQL database.
+
+% \begin{figure}[h]
+%     \centering
+%     \includegraphics[width=0.82\textwidth]{images/Figure_1b.png}
+%     \caption[The time required for generating CPG is proportional to the size of the source code.]{The time required for generating CPG is proportional to the size of the source code.}
+%     \label{fig:time_vs_graph}
+% \end{figure}
+% \newpage
+
+\section{Self-evaluation}
+The initial approach we implemented, based on the work of\cite{minhngoc-thesis}, utilizes a neural network architecture consisting of stacked Graph Convolutional Networks (GCNs) followed by a pooling layer and a final 1-D Convolutional Neural Network (CNN) layer. While this method offered a starting point, it lacked a systematic evaluation to identify the optimal configuration for its hyperparameters.
+
+To address this limitation, we designed an experiment to explore the impact of two key dimensions on the model's performance: The depth of each GCN layer (number of filters), and the hidden size within each GCN layer. This exploration aimed to identify the configuration that maximizes the model's effectiveness.
+ To achieve the best efficiency in the classification process, we conducted experiments to test various parameters in order to find a model with the most appropriate settings. 
+ % As suggested above, the DGCNN model is a combination of convolutional layers with a CNN model. Therefore, we conducted experiments by replacing the convolutional layers as we called core layer with other layers such as Graph Convolutional Networks\cite{GCN-layer}, GraphSAGE\cite{sage-layer} and Graph Attention Networks\cite{gat-layer}. Additionally, we also varied the depth of layers and the number of hidden size within the model.
+ Specifically, we specified the parameters as follows:
+\begin{itemize}
+    % \item \textbf{Core layer:} GCNConv, SAGEConv, GATConv
+    \item  \textbf{Hidden size:} 32, 64, 128
+    \item  \textbf{depth:} 2, 3, 4
+\end{itemize}
+
+We conducted evaluations with fixed parameters: batch size is 128 and number of epochs is 200, learning rate is 0.001 to get the highest accuracy with the metric K-Fold(k=5)
+\newpage
+following is the matrix for SQL Injection vulnerability(CWE\_89) dataset:
+
+\begin{table}[h!]
+\[\begin{array}{c|ccc}
+%  \hline
+% \hline
+\tikz{\node[below left, inner sep=1pt] (def) {Depth};%
+      \node[above right,inner sep=1pt] (abc) {Hidden size};%
+      \draw (def.north west|-abc.north west) -- (def.south east-|abc.south east);}
+ & 32 & 64 & 128 \\
+\hline
+\hline    
+2 & 94.13 & 94.03 & 94.08 \\
+3 & 93.98 & 93.37 & 93.23 \\
+4 & \textbf{94.74} & 94.08 & 94.60 \\
+%  \hline
+% \hline
+\end{array}\]
+\caption{The selected values for the optional parameters of the classification model for the CWE\_89 dataset.}
+\end{table}
+
+After running the parameter tuning process, we obtained the set of parameters with core layer is GCNConv, hidden size is 32 and depth is 4 which performs the best on the CWE\_89 dataset. \\
+
+
+following is the matrix for Cross-site scripting vulnerability(CWE\_79) dataset:
+\begin{table}[h!]
+
+\[\begin{array}{c|ccc}
+%  \hline
+% \hline
+\tikz{\node[below left, inner sep=1pt] (def) {Depth};%
+      \node[above right,inner sep=1pt] (abc) {Hidden size};%
+      \draw (def.north west|-abc.north west) -- (def.south east-|abc.south east);}
+ & 32 & 64 & 128 \\
+\hline
+\hline    
+2 & 85.88 & 84.35 & 89.25 \\
+3 & 86.62 & 91.50 & 81.80 \\
+4 & \textbf{95.12} & 90.88 & 79.88 \\
+%  \hline
+% \hline
+\end{array}\]
+\caption{The selected values for the optional parameters of the classification model for the CWE\_79 dataset.}
+\end{table}
+
+% \begin{table}[h!]
+
+% \[\begin{array}{c|ccc}
+% %  \hline
+% % \hline
+% \tikz{\node[below left, inner sep=1pt] (def) {Depth};%
+%       \node[above right,inner sep=1pt] (abc) {Hidden size};%
+%       \draw (def.north west|-abc.north west) -- (def.south east-|abc.south east);}
+%  & 32 & 64 & 128 \\
+% \hline
+% \hline    
+% 2 & 91.08 & 89.87 & 88.63 \\
+% 3 & 91.18 & 83.77 & 90.57 \\
+% 4 & 90.71 & \textbf{91.46} & 89.49 \\
+% %  \hline
+% % \hline
+% \end{array}\]
+% \caption{GAT layer}
+% \end{table}
+% After running the parameter tuning process, we obtained the set of parameters with core layer is GCNConv, hidden size is 32 and depth is 4 which performs the best on the CWE\_89 dataset.
+% \newpage
+% following is the matrix for Cross-site scripting vulnerability(CWE\_79) dataset:
+%  \begin{table}[h!]
+% \[\begin{array}{c|ccc}
+% %  \hline
+% % \hline
+% \tikz{\node[below left, inner sep=1pt] (def) {Depth};%
+%       \node[above right,inner sep=1pt] (abc) {Hidden size};%
+%       \draw (def.north west|-abc.north west) -- (def.south east-|abc.south east);}
+%  & 32 & 64 & 128 \\
+% \hline
+% \hline    
+% 2 & 70.55 & 72.43 & 70.58 \\
+% 3 & \textbf{81.45} & 78.70 & 72.58 \\
+% 4 & 80.85 & 74.475 & 72.50 \\
+% %  \hline
+% % \hline
+% \end{array}\]
+% \caption{SAGE layer}
+% \end{table}
+
+% \begin{table}[h!]
+
+% \[\begin{array}{c|ccc}
+% %  \hline
+% % \hline
+% \tikz{\node[below left, inner sep=1pt] (def) {Depth};%
+%       \node[above right,inner sep=1pt] (abc) {Hidden size};%
+%       \draw (def.north west|-abc.north west) -- (def.south east-|abc.south east);}
+%  & 32 & 64 & 128 \\
+% \hline
+% \hline    
+% 2 & 84.53 & 68.03 & 72.40 \\
+% 3 & 86.85 & 75.65 & 80.78 \\
+% 4 & \textbf{88.35} & 84.23 & 69.45 \\
+% %  \hline
+% % \hline
+% \end{array}\]
+% \caption{GCN layer}
+% \end{table}
+
+% \begin{table}[h!]
+
+% \[\begin{array}{c|ccc}
+% %  \hline
+% % \hline
+% \tikz{\node[below left, inner sep=1pt] (def) {Depth};%
+%       \node[above right,inner sep=1pt] (abc) {Hidden size};%
+%       \draw (def.north west|-abc.north west) -- (def.south east-|abc.south east);}
+%  & 32 & 64 & 128 \\
+% \hline
+% \hline    
+% 2 & 78.83 & 78.00 & \textbf{82.03} \\
+% 3 & 78.68 & 71.78 & 79.73 \\
+% 4 & 81.20 & 76.03 & 65.93 \\
+% %  \hline
+% % \hline
+% \end{array}\]
+% \caption{GAT layer}
+% \end{table}
+For the CWE\_79 dataset, we also obtained similar results. Therefore, in the end, we concluded that using the model with a core layer of GCNConv, with a hidden size of 32 and a depth of 4, is the best approach for both datasets.
+
+\newpage
+% \subsection{Evaluation scenarios}
+% In this section, we propose two main scenarios as follows
+% \begin{itemize}
+%     \item \textbf{Scenario one.} Assessing the efficacy of the proposed model involves a comparative analysis with certain deep learning graph networks as examined in other studies. Specifically, in this context, we conduct a comparison and evaluation of the DGCNN model against the GCN\cite{gcn1-eval} model and GCN+IndRNN\cite{gcn2-eval} model.
+%     \item \textbf{Scenario two.} Assessing the effectiveness of the source code vulnerability detection model is undertaken without employing the approach of utilizing deep learning graph networks. In this particular situation, the objective is to elucidate the role and significance of deep learning graph networks in the process of synthesizing and extracting features from the source code. To accomplish this, various classification algorithms, including CNN, Multilayer Perceptron (MLP), LSTM, and BiLSTM, will be utilized for the task.
+% \end{itemize}
+% \newpage
+\section{Evaluation with other method}
+In this section, we compare the results achieved after finding a model with reasonable parameters with the previous approach in Minh Ngoc's thesis. In her project, she selected graph vectorization algorithms, gSpan, and MMRFS, and then used machine learning models such as Decision Tree, Random Forest, and SVM for classification.
+
+We use the following four metrics to evaluate the effectiveness of the proposed model. The general 
+formulas of these four metrics are expressed through formulas below:
+\begin{equation} \label{eq:3}
+    Accuracy = \frac{TP + TN}{TP + TN + FP + FN} \times 100\%    
+\end{equation} 
+\newline
+\begin{equation} \label{eq:4}
+    Precision = \frac{TP}{TP + FP} \times 100\%    
+\end{equation} 
+\newline
+\begin{equation} \label{eq:5}
+    Recall = \frac{TP + TN}{TP + FN} \times 100\%    
+\end{equation} 
+\newline
+\begin{equation} \label{eq:6}
+    F1 = \frac{2 \times precision \times Recall }{precision + Recall} 
+\end{equation} 
+
+\begin{table}[h]
+\centering
+\caption[The evaluation metrics of the classification model's effectiveness]{The evaluation metrics of the classification model's effectiveness}
+\bgroup
+\begin{tabular}{c c c c c c c}
+    \hline
+    \hline
+    \textbf{Classifier} & \textbf{Vulnerability} & \textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} & \textbf{Accuracy} \\ 
+    \hline
+    \hline
+    \multirow{4}{4em}{\textbf{Decision Tree}} & \multirow{2}{*}{\textbf{SQLi}} & Safe & 0.93 & 0.81 & 0.86 & \multirow{2}{*}{0.83}\\ 
+    & & Unsafe & 0.68 & 0.87 & 0.77 & \\ \cline{2-7}
+    & \multirow{2}{*}{\textbf{XSS}} & Safe & 0.79 & 0.80 & 0.80 & \multirow{2}{*}{0.78}\\ 
+    & & Unsafe & 0.73 & 0.81 & 0.77 & \\ \cline{2-7}
+    \hline
+    \hline
+    \multirow{4}{4em}{\textbf{Random Forest}} & \multirow{2}{*}{\textbf{SQLi}} & Safe & 0.92 & 0.83 & 0.87 & \multirow{2}{*}{0.84}\\ 
+    & & Unsafe & 0.71 & 0.85 & 0.77 & \\ \cline{2-7}
+    & \multirow{2}{*}{\textbf{XSS}} & Safe & 0.80 & 0.82 & 0.81 & \multirow{2}{*}{0.79}\\ 
+    & & Unsafe & 0.74 & 0.81 & 0.78 & \\ \cline{2-7}
+    \hline
+    \hline
+    \multirow{4}{4em}{\textbf{SVM}} & \multirow{2}{*}{\textbf{SQLi}} & Safe & 0.90 & 0.84 & 0.87 & \multirow{2}{*}{0.84}\\ 
+    & & Unsafe & 0.72 & 0.82 & 0.77 & \\ \cline{2-7}
+    & \multirow{2}{*}{\textbf{XSS}} & Safe & 0.80 & 0.79 & 0.79 & \multirow{2}{*}{0.78}\\ 
+    & & Unsafe & 0.74 & 0.82 & 0.78 & \\ \cline{2-7}
+    \hline
+    \hline
+    \multirow{4}{4em}{\textbf{DGCNN}} & \multirow{2}{*}{\textbf{SQLi}} & Safe & 0.93 & 0.96 & 0.94 & \multirow{2}{*}{0.94}\\ 
+    & & Unsafe & 0.94 & 0.90 & 0.92 & \\ \cline{2-7}
+    & \multirow{2}{*}{\textbf{XSS}} & Safe & 0.96 & 0.93 & 0.95 & \multirow{2}{*}{0.95}\\
+    & & Unsafe & 0.93 & 0.96 & 0.95 & \\ \cline{2-7}
+    \hline
+    \hline
+\end{tabular}
+\egroup
+\label{table:metrics}
+\end{table}
+\newpage
+Looking across the classifiers, we observe a consistent trend. All classifiers perform better at detecting safe code compared to unsafe code. This is reflected in the generally higher precision and recall values for the ''Safe'' class compared to the ''Unsafe'' class. This might be due to the inherent imbalance between safe and unsafe code in real-world datasets, where safe code is more prevalent.
+
+When comparing the classifiers themselves it's clear that DGCNN outperforms the others in all metrics for both vulnerabilities. DGCNN consistently achieves precision, recall, F1-score, and accuracy values above 0.93, demonstrating its effectiveness in identifying both SQLi and XSS vulnerabilities.
+
+The other three classifiers (Decision Tree, Random Forest, SVM) have comparable performance, with Random Forest showing a slight edge in overall accuracy (0.84) for both vulnerabilities. However, DGCNN surpasses them all with an accuracy of 0.95 for both SQLi and XSS detection.
+
+In conclusion, DGCNN emerges as the most effective classifier for identifying SQLi and XSS vulnerabilities in this dataset. Its superior performance across all evaluation metrics highlights its potential for real-world web security applications.
+
+It is easy to see that we have successfully improved the efficiency of the classification process compared to the previous approach\cite{minhngoc-thesis}, using the same dataset, thanks to the application of deep learning models.
+\newpage
+\section{Evaluation with other tools}
+\subsection{Tool compare}
+Since many outstanding detection models and mature tools for PHP vulnerability detection worldwide exist, we selected six advanced models and tools for comparison:
+the machine learning based model Wirecaml\cite{wirecaml2018} and TAP\cite{tap}, the static analysis based
+ tools Progpilot\cite{progpilot}, RIPS\cite{RIPS2010}, and WAP\cite{wap}, and the Graph Neural Network based model
+ DeepTective\cite{hybridGNN}, VulEye\cite{vuleye}. We use these tools and models to conduct PHP vulnerability detection
+ experiments compared with MyTool and measured their detection performance.
+\begin{table}[h]
+\centering
+\caption[Tools’ Results Comparison.]{Tools’ Results Comparison.}
+\bgroup
+\begin{tabular}{c c c c c}
+    \hline
+    \hline
+    \textbf{Tool} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} & \textbf{Accuracy} \\ 
+    \hline
+    \hline
+    VulEye & 0.9599 & 0.9659 & 0.9629 &  0.9843\\ 
+    DeepTective & 0.9331 & 0.9373 & 0.9352 &  0.9726\\ 
+    MyTool & 0.9373 & 0.9730 & 0.9648 &  0.9574\\
+ 
+    \hline
+    \hline
+     TAP & 0.925 & 0.837 & 0.8788 & 0.9385\\ 
+     Wirecaml-XSS & 0.2274 & 0.8851 & 0.3618 &  0.3864\\      
+     Wirecaml-SQLI & 0.1269 & 1 & 0.2252 &  0.7171\\   
+  
+    \hline
+    \hline
+    
+   Progpilot  & 0.2227 & 0.4839 & 0.305 & 0.413 \\
+   WAP & 0.2843 & 0.1902 & 0.2279 & 0.657 \\
+   RIPS & 0.3333 & 0.1562 & 0.212 & 0.6923 \\
+ 
+    \hline
+    \hline
+    
+\end{tabular}
+\egroup
+\label{table:tool-compare}
+\end{table}
+
+Table \ref{table:tool-compare} presents the performance results, demonstrating that MyTool's detection capabilities significantly surpass those of the current open-source detection tools such as Progpil, RIPS, and WAP. These tools primarily rely on simple rules to parse and identify vulnerabilities, which poses a challenge in creating comprehensive vulnerability-triggering rules. Moreover, the development of these rules depends heavily on expert knowledge, and incorrect rules can increase both false negatives and false positives in vulnerability detection. In contrast, machine learning tools like TAP and Wirecaml-SQLI show superior performance compared to open-source tools based on static analysis. Specifically, the TAP model achieved an accuracy of 0.9385 and an F1 score of 0.8788. VulEye, the latest PHP vulnerability detection method, utilizes a Graph Neural Network that integrates gated recurrent units and graph convolutional networks to detect many vulnerabilities including SQL injection (SQLI), and cross-site scripting (XSS). Since neither VulEye nor DeepTective is available as an open-source project and the data processing methods are quite complex and not clearly defined, we gathered data from two reference documents\cite{hybridGNN}\cite{vuleye} for our comparison. Our findings indicate that for the DeepTective tool, MyTool has a lower accuracy but outperforms in other metrics. However, when compared to VulEye, while MyTool excels in recall and has a marginally better F1 score, VulEye outperforms MyTool in precision and accuracy, indicating a generally VulEye's superior overall reliability in correct positive and overall predictions.
+\newpage
+
+\subsection{Generalization capabilities compare}
+We assess the generalization capabilities of MyTool and compare it with the VulEye tool by testing both on actual PHP vulnerability programs found in two open-source experimental environments: SQL-Labs\cite{sqlLab} and XSS-Labs\cite{xssLab}. In the experiment, we selected our best model to detect
+ the vulnerable file in the SQL-Labs and XSS-Labs and find how many files Mytool can successfully discover.  There are 69 SQLI vulnerable files in SQL-Labs and 20 XSS vulnerable files in XSS-Labs. We deleted two vulnerable files in XSS-Labs because the vulnerability is not caused by PHP code but by JavaScript.
+
+ \begin{table}[h]
+\centering
+\caption[Generalization capability test results.]{Generalization capability test results.}
+\bgroup
+\begin{tabular}{c c c c c}
+    \hline
+    \hline
+    \textbf{Tool} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} & \textbf{Accuracy} \\ 
+    \hline
+    \hline
+     
+    \multirow{2}{*}{\textbf{MyTool}} &  SQL-Labs & 69 & 62 &  0.8985\\
+       & XSS-Labs & 18 & 16 &  0.8888\\
+    \hline
+    \hline
+      \multirow{2}{*}{\textbf{VulEye}} &  SQL-Labs & 69 & 61 &   0.8841\\
+      &  XSS-Labs & 18 & 13 &   0.7222\\  
+  
+    \hline
+    \hline
+    
+      
+\end{tabular}
+\egroup
+\label{table:vuleye-compare}
+\end{table}
+
+Table \ref{table:vuleye-compare} shows the result of VulEye’s vulnerability detection capability in an actual PHP project. VulEye detected 62 SQLI vulnerable files in a total of 69 and 16 XSS vulnerable files out of 18. The accuracy of SQLI vulnerability detection is 0.8985, and the XSS vulnerability detection accuracy is 0.8888. 
+
+When comparing MyTool and VulEye based on their performance in detecting vulnerabilities in SQL-Labs and XSS-Labs, MyTool shows higher accuracy in both environments. \\
+
+For SQL-Labs:
+\begin{itemize}
+    \item MyTool detected 62 out of 69 vulnerabilities, resulting in an accuracy of 0.8985.
+    \item VulEye detected 61 out of 69 vulnerabilities, resulting in an accuracy of 0.8841.
+\end{itemize}
+
+For XSS-Labs:
+
+\begin{itemize}
+    \item MyTool detected 16 out of 18 vulnerabilities, with an accuracy of 0.8888.
+    \item VulEye detected 13 out of 18 vulnerabilities, with an accuracy of 0.7222.
+\end{itemize}
+
+ Overall, Mytool outperforms VulEye in both SQL-Labs and XSS-Labs, indicating a better generalization ability and higher accuracy in detecting PHP vulnerabilities in these experimental environments.
+ % \subsection{Các chỉ số đánh giá}
+% Mục \ref{subsection:4.1.1} đã đề cập tới vấn đề về sự mất cân bằng của tập dữ liệu. Do đó, ta sẽ khảo sát đồng thời nhiều chỉ số để đánh giá hiệu quả của hai Classifier được sử dụng. Bảng \ref{table:metrics} trình bày chi tiêt kết quả kiểm tra các chỉ số.\\
+% \begin{table}[h]
+% \centering
+% \caption[Các chỉ số đánh giá độ hiệu quả của mô hình phân loại]{Các chỉ số đánh giá độ hiệu quả của mô hình phân loại}
+% \bgroup
+% \begin{tabular}{c c c c c c c}
+%     \hline
+%     \hline
+%     \textbf{Classifier} & \textbf{Vulnerability} & \textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} & \textbf{Accuracy} \\ 
+%     \hline
+%     \hline
+%     \multirow{4}{4em}{\textbf{Decision Tree}} & \multirow{2}{*}{\textbf{SQLi}} & Safe & 0.93 & 0.81 & 0.86 & \multirow{2}{*}{0.83}\\ 
+%     & & Unsafe & 0.68 & 0.87 & 0.77 & \\ \cline{2-7}
+%     & \multirow{2}{*}{\textbf{XSS}} & Safe & 0.79 & 0.80 & 0.80 & \multirow{2}{*}{0.78}\\ 
+%     & & Unsafe & 0.73 & 0.81 & 0.77 & \\ \cline{2-7}
+%     \hline
+%     \hline
+%     \multirow{4}{4em}{\textbf{Random Forest}} & \multirow{2}{*}{\textbf{SQLi}} & Safe & 0.92 & 0.83 & 0.87 & \multirow{2}{*}{0.84}\\ 
+%     & & Unsafe & 0.71 & 0.85 & 0.77 & \\ \cline{2-7}
+%     & \multirow{2}{*}{\textbf{XSS}} & Safe & 0.80 & 0.82 & 0.81 & \multirow{2}{*}{0.79}\\ 
+%     & & Unsafe & 0.74 & 0.81 & 0.78 & \\ \cline{2-7}
+%     \hline
+%     \hline
+%     \multirow{4}{4em}{\textbf{SVM}} & \multirow{2}{*}{\textbf{SQLi}} & Safe & 0.90 & 0.84 & 0.87 & \multirow{2}{*}{0.84}\\ 
+%     & & Unsafe & 0.72 & 0.82 & 0.77 & \\ \cline{2-7}
+%     & \multirow{2}{*}{\textbf{XSS}} & Safe & 0.80 & 0.79 & 0.79 & \multirow{2}{*}{0.78}\\ 
+%     & & Unsafe & 0.74 & 0.82 & 0.78 & \\ \cline{2-7}
+%     \hline
+%     \hline
+% \end{tabular}
+% \egroup
+% \label{table:metrics}
+% \end{table}
+% \newline
+% Ở hầu hết các chỉ số, mô hình Random Forest và SVM đạt được kết quả cao hơn so với mô hình Decision Tree. Điều này có thể được lí giải nhờ sức mạnh của thuật toán học tổng hợp từ nhiều cây quyết định con trong mô hình Random Forest, dẫn đến khả năng dự đoán của mô hình cũng chính xác hơn. Bản thân SVM cũng là mô hình có đặc điểm phù hợp và có khả năng cho kết quả tốt đối với các bài toán dạng phân loại nhị phân.\\
+% \newline
+% Một điểm nữa cần lưu ý khi quan sát các chỉ số là cả ba mô hình đều phân loại tốt đối với các file Safe, không chứa Vulnerability. Tuy nhiên, đối với các file có Vulnerability, chỉ số precision chỉ đạt mức khá (0.6 - 0.7). Điều này có nghĩa một số lượng tương đối các file Safe nằm trong tập hợp các file được phân loại là có chứa Vulnerability bảo mật. Chỉ số recall ở tất cả các hàng đều duy trì trong khoảng 0.79 - 0.87. Con số này cho thấy phần lớn các file được phân loại theo đúng nhãn của nó. Tuy nhiên, đối với một công cụ phân loại Vulnerability bảo mật, người sử dụng sẽ không mong muốn bị bỏ sót Vulnerability bảo mật nào trong mã nguồn. Vậy nên hiệu quả phân loại của công cụ chỉ đang ở mức tạm chấp nhận và cần được cải thiện thêm.\\
+
+% \section{System testing}
+% In this section, we outline various testing scenarios to perform evaluations on the implemented functionalities of the system. We aim to utilize unit testing, integration testing, and end-to-end testing to thoroughly assess the different aspects of the system's performance and functionality.
+% \begin{itemize}
+%     \item \textbf{Unit Testing for Logic Processing Components. } Verify that crucial source code components related to logic processing and classification function accurately.
+%     \item \textbf{Integration Testing for User Interface (UI) and Backend Processing. } Ensure seamless integration between the user interface and backend processing components.
+%     \item \textbf{End-to-End Testing for Core Workflow. } Confirm that the entire source code classification process, from input to output, operates as expected.
+% \end{itemize}
+% \begin{table}[h]
+% \caption[Các chỉ số đánh giá độ hiệu quả của mô hình phân loại]{Các chỉ số đánh giá độ hiệu quả của mô hình phân loại}
+% \bgroup
+% \begin{tabular}{p{2em} p{12em} p{15em} p{3em}}
+%     \hline
+%     \hline
+%     \textbf{STT} & \textbf{Nội dung} & \textbf{Kết quả} & \textbf{Ghi chú} \\ 
+%     \hline
+%     \hline
+%     \multicolumn{4}{l}{\textbf{Chức năng dự đoán Vulnerability}}\\
+%     \hline
+%     1 & Truy cập vào trang điều khiển của công cụ & Giao diện hiển thị bảng điều khiển và vùng hiển thị kết quả trống & Pass \\
+%     \rule{0pt}{4ex}
+%     2 & Chọn file mã nguồn cần kiểm tra & Hiển thị tên file được chọn trong ô chứa tên file & Pass \\
+%     \rule{0pt}{4ex}
+%     3 & Chọn loại Vulnerability bảo mật cần kiểm tra: \textit{XSS}, \textit{SQLi}, cả hai (\textit{Both}) & Tên của loại Vulnerability được chọn được thay đổi từ màu trắng thành màu xanh & Pass \\
+%     \rule{0pt}{4ex}
+%     4 & Chọn Classifier để dự đoán: \textit{Decision Tree}, \textit{Random Forest}, \textit{SVM} & Tên của loại Classifier được chọn được thay đổi từ màu trắng thành màu xanh & Pass \\
+%     \rule{0pt}{4ex}
+%     5 & Nhấn nút \textit{Scan} để gửi yêu cầu kiểm tra tới hệ thống & Hệ thống kiểm tra và thực hiện dự đoán sự tồn tại của Vulnerability trong file mã nguồn được tải lên với các lựa chọn được người dùng thiết lập. Kết quả được trả về và hiển thị trên màn hình & Pass \\
+%     \hline
+%     \multicolumn{4}{l}{\textbf{Chức năng hiển thị thông tin mã nguồn}}\\
+%     \hline
+%     1 & Chọn chế độ hiển thị là Editor & Nội dung mã nguồn được kiểm tra hiển thị trên màn hình giao diện & Pass \\
+%     \rule{0pt}{4ex}
+%     2 & Chọn chế độ hiển thị là CPG & Đồ thị CPG của mã nguồn được hiển thị với khả năng thu giảm, mở rộng các nút và liên kết & Pass \\
+%     \hline
+%     \multicolumn{4}{l}{\textbf{Chức năng tạo báo cáo}}\\
+%     \hline
+%     1 & Nhấn nút \textit{Generate Report} để tạo báo cáo về kết quả kiểm tra mã nguồn & File báo cáo được tạo và tự động tải về máy & Pass \\
+%     \hline
+%     \hline
+% \end{tabular}
+% \egroup
+% \label{table:testcase}
+% \end{table}

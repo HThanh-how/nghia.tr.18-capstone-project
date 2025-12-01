@@ -1,0 +1,189 @@
+In the process of researching materials for the project, we initially explored some tools that have been implemented to address similar problems and focused on the differences when the tool incorporates or lacks support for data-oriented techniques. Subsequently, we oriented our research towards delving deeper into two or three problems that need to be addressed when developing a security vulnerability search tool in source code using deep learning techniques.
+\begin{itemize}
+    \item How is source code data represented and vectorized?
+    \item Which model choice is appropriate?
+\end{itemize} 
+The studies mentioned in this chapter will revolve around the main issue outlined above and serve as the foundation for designing and implementing the tool in the following chapters. To capture the trends in research in the same field and explore various methods to address each sub-problem, we also broaden our study to include research targeting languages other than PHP and apply data-driven techniques beyond machine learning and deep learning.
+% Trong luận văn này, trước tiên chúng tôi tìm kiếm giải pháp cho những những thách thức và đề xuất các phương pháp để giải quyết chúng. Các nghiên cứu được chúng tôi tìm hiểu trong quá trình làm luận văn xoay quanh việc tìm kiếm phương pháp giải quyết hiệu quả cho hai vấn đề chính đã nêu. Chính vì điều này, rất nhiều nghiên cứu được thực hiện với nhiều hướng triển khai và kỹ thuật khác nhau trên từng giai đoạn của quá trình kiềm tra nhằm tìm ra phương pháp hỗ trợ tăng tốc độ và tính chính xác cho quá trình này. 
+\newpage
+\section{Vulnerability detection tool.}
+\subsection{Tool using original techniques.}
+\label{subsection:3.1.1}
+Firstly, we review tools employing traditional, basic inspection methods without utilizing techniques such as machine learning or deep learning, etc.\\
+
+\paragraph{Pixy\cite{pixy-paper-work}.} The tool originally developed by Oliver Klee, is a static code analysis tool designed to check security vulnerabilities for PHP applications. The tool utilizes factors related to sensitive flow analysis, sensitive data flow, and interprocedural processes to detect existing vulnerabilities in the program. The tool's focus is on types of taint-style vulnerabilities such as SQL Injection and Cross-site scripting. \\
+
+\paragraph{RIPS\cite{RIPS2010}.} The tool is an automatic vulnerability detection tool for PHP applications, created by Johannes Dahse. RIPS tokenizes the source code and transforms the PHP source code into a suitable model for analysis. Subsequently, a list of potentially vulnerable functions is cross-referenced to identify exploitable components, and then data flow is reversed to check whether the input to these functions can be exploited and contaminated with malicious code. \\
+
+The two tools presented above employ static analysis methods to examine source code. It is evident that this approach involves tracking the flow of tainted data from `'sources'` (input) to ''sinks'' (statements or expressions targeted by attackers). In addition to static analysis, many studies also discuss the use of dynamic analysis methods. Dynamic analysis involves testing and evaluating a program by executing it and monitoring data in real-time. The goal is to find errors in a program while it is running, rather than solely inspecting the source code. However, dynamic analysis techniques such as model checking\cite{model-checking-paper-work} and concurrent execution\cite{cocoonlic-paper-work} are often complex and resource-intensive.
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/static-analysis-representation.png}
+    \caption[The steps of the static analysis process.]{The steps of the static analysis process}    
+    \label{fig:ast-2-binary}
+\end{figure}
+% \footnotetext{https://www.verifysoft.com/en\_grammatech\_how\_static\_analysis\_works.html}
+\subsection{Tool applying new techniques.}
+\label{subsection:3.1.2}
+The static and dynamic analysis techniques mentioned in Subsection \ref{subsection:3.1.1} are foundational methods widely used in the development of security vulnerability-checking tools. However, they still require controlled usage by professionals and consume significant time for updates when information about new security vulnerabilities emerges. Therefore, new techniques such as AI, ML, and DL are increasingly researched to enhance automation capabilities and reduce the time required for source code review.\\
+
+\paragraph{WIRECAML\cite{wirecaml2018}.} In the research paper\cite{wirecaml2018}, the author Jorrit Kronjee analyzes the feasibility of applying machine learning techniques and static analysis to detect vulnerabilities in the source code of the dynamically typed PHP language. The focus of the study is on vulnerabilities in web applications, specifically SQL Injection (SQLi) and Cross-site scripting (XSS). The main contribution of this research is the WIRECAML tool, which can identify PHP code susceptible to attacks using a probabilistic classifier and features extracted through data flow analysis. The results of the study show that, compared to tools like RIPS and PIXY, WIRECAML provides more accurate and reliable results, as evidenced by Precision, Recall, and F1 scores evaluated on the same dataset.\\
+
+\paragraph{TAP\cite{tap}.} The tool is a security vulnerability analysis and detection model for PHP based on token analysis and deep learning mechanisms, researched by the author group Fang Y from Xihua University, China\cite{tap}. The main idea of this model is to treat source code as a language where each 'word' has a meaning depending on the 'context' and the meanings of surrounding 'words.' The source code is transformed into tokens, and then through the combination of the Word2Vec model and LSTM, it learns to detect security vulnerabilities. According to the research paper, the test results of TAP on the test dataset outperform the RIPS tool in all evaluation metrics (Precision, Recall, F1, accuracy, AUC).\\
+
+From the two mentioned studies, it can be observed that employing techniques that leverage information from a large amount of source code data has significant potential to enhance the accuracy and speed of security vulnerability screening. In the following sections, we will delve into a more detailed analysis of similar studies, focusing on two steps: source code representation and machine learning model selection.
+\newpage
+\section{Source Code Representation}
+\label{section:3.1}
+Source code, a set of instructions crafted by programmers during software development, necessitates effective representation for the computer to comprehend and process it accurately, particularly in the realm of machine learning or deep learning. Prior to program execution, the compiler or script interpreter transforms the source code into operation codes that the machine can recognize. Similarly, when employing machine learning or deep learning for vulnerability detection, it is crucial to convert the source code into an intermediate representation object. \\
+
+This intermediate representation object should encapsulate a comprehensive set of vulnerability features, encompassing both syntax and semantic aspects. This includes specific character sequences, control dependency, data dependency during program execution, and more. Importantly, this representation should be easily convertible into vectors for direct input into machine learning models. Current mainstream source code representation technologies include:
+\begin{itemize}
+    \item Token Sequence
+    \item Abstract Syntax Tree (AST)
+    \item Control Flow Graph (CFG)
+    \item Data Flow Graph (DFG)
+    \item Program Dependence Graph (PDG)
+    \item Code Property Graph (CPG).
+\end{itemize}
+
+The choice of data-driven techniques, such as machine learning or deep learning, for automated source code analysis, relies on representing the source code in a suitable format. This ensures these algorithms operate effectively and can pinpoint vulnerabilities within the source code. Two main forms of representation, sequential and structural, play a crucial role in facilitating the application of these advanced techniques to source code analysis.\\
+
+In studies focused on sequential representation, such as those found in\cite{tap, app10051692, vuldeepecker}, the approach often involves transforming source code into a structure resembling natural language for further processing. A notable method for automatically learning characteristic vulnerability patterns is outlined by Xin Li in their paper\cite{app10051692}. In this methodology, functions and pertinent statements that are relevant to each other in the program are concatenated in the order of execution. Subsequently, through lexical analysis, the source code is converted into a form known as Minimum Intermediate Representation (MIR), which bears similarity to natural language (see Figure \ref{fig:MIR}). The next step involves mapping this intermediate representation into value vectors.\\
+\newpage
+The underlying hypothesis is that a token's context includes the tokens appearing before and after it, and tokens sharing the same context often carry shared semantics. Building on this premise, tokens are represented as a distribution of relationships with other tokens. Tokens with akin semantics are then mapped to similar vector representations owing to their similar contexts. To achieve this, the Continuous Bag-of-Word (CBOW) model is employed to derive distributed vector representations. \\
+
+% For sequential representation, most studies\cite{tap, app10051692, vuldeepecker}  approach the conversion of source code into a form similar to natural language for processing. One such method for automatically learning characteristic patterns of vulnerabilities is presented by Xin Li in the paper\cite{app10051692}. Functions and important statements relevant to each other in the program are concatenated in the order of execution. Then, through lexical analysis, they convert the source code into a form of Minimum Intermediate Representation (MIR) similar to natural language (Figure \ref{fig:MIR}). Next is the step of mapping the intermediate representation into value vectors. The hypothesis is that the context of a token is the tokens appearing before and after it, and tokens appearing in the same context often have shared semantics. Based on this hypothesis, tokens are represented as a distribution of relationships with other tokens. Tokens with similar semantics are mapped to similar vector representations due to having similar contexts. The Continuous Bag-of-Word (CBOW) model is used to obtain distributed vector representations.\\
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=\textwidth]{images/MIR.png}
+    \caption[Pattern Graph Mining Diagram.]{Steps to convert source code into MIR\cite{app10051692}.}
+    \label{fig:MIR}
+\end{figure}
+\newline
+% \begin{figure}[!h]
+%     \centering
+%     \includegraphics[width=\textwidth]{images/CBOW.png}
+%     \caption[Sơ đồ khai thác mẫu đồ thị]{Mô hình CBOW để xây dựng  }
+%     \label{fig:MIR}
+% \end{figure}
+
+While employing natural language processing methods for source code analysis has proven useful, it has inherent limitations in capturing the comprehensive semantics of a program, given that source code structure is inherently more logical than natural language. In contrast, structural representations, such as Abstract Syntax Trees (ASTs), Data Flow Graphs, and Control Flow Graphs, exhibit superior performance compared to sequential representations.\\
+
+In the study\cite{ast-paper-work}, the author suggests representing source code information using Abstract Syntax Trees (ASTs) and introduces a methodology to convert this tree structure into a one-dimensional array (Figures \ref{fig:ast-code}, \ref{fig:ast-2-binary}, \ref{fig:ast-and-binary1}, \ref{fig:ast-and-binary2}). This transformation allows each specific element in the array to be treated as a feature, directly applicable in machine learning algorithms. This approach enables the utilization of all information derived from AST analysis. However, it is acknowledged that ASTs might not provide sufficient information for detecting vulnerabilities characterized by complex execution flows and interactions with multiple data sources. \\
+\newline
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=8cm]{images/astree.png}
+    \caption[AST of the code.]{AST of the code\cite{ast-paper-work}.}
+    \label{fig:ast-code}
+\end{figure}
+\newline
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=8cm]{images/ast-2-array-architecture1.png}
+    \caption[Steps of the proposed source code representation method.]{Steps of the proposed source code representation method\cite{ast-paper-work}.}
+    \label{fig:ast-2-binary}
+\end{figure}
+\newpage
+\begin{figure}[!h]
+    \includegraphics[width=15cm, keepaspectratio]{images/ast-level.png}
+    \caption[Data representation using AST.]{Data representation using AST\cite{ast-paper-work}.}
+    \label{fig:ast-and-binary1}
+\end{figure}
+
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=15cm, keepaspectratio]{images/array.png}
+    \caption[Storing AST data in an array.]{Storing AST data in an array\cite{ast-paper-work}.}
+    \label{fig:ast-and-binary2}
+\end{figure}
+
+\newpage
+To address the challenge of information loss and enhance the representation of source code, Fabian Yamaguchi and his colleagues conducted research and proposed the Code Property Graph (CPG).  As detailed in Section \ref{section:2.1}, originating from the synthesis of Abstract Syntax Trees (ASTs), Control Flow Graphs (CFGs), and Control Dependence Graphs (CDGs), the CPG graph provides a comprehensive view of source code, incorporating data flows, execution flows, and syntactic structures. The researchers underscore the benefits of storing the CPG graph using graph databases like Neo4j, leveraging the Cypher graph query language for efficient searching of security vulnerabilities based on any pattern. This approach has gained widespread adoption in subsequent source code analysis studies\cite{cpg-ref3, cpg-ref1, cpg-ref4, cpg-ref2, 2019devign}. \\
+% In order to reduce information loss, Fabian Yamaguchi and his colleagues conducted research and proposed the CPG graph. As detailed in Section\ref{section:2.1}, synthesized from AST, CFG, CDG graphs, the proposed CPG graph provides information from various perspectives on source code, including data flows, execution flows, and syntactic structures. Moreover, the research emphasizes the advantages of storing the graph using graph databases like Neo4j, enabling the use of the Cypher graph query language for easy searching for security vulnerabilities based on any pattern. Due to these advantages, the CPG graph has been widely adopted in subsequent source code analysis studies\cite{cpg-ref3, cpg-ref1, cpg-ref4, cpg-ref2, 2019devign}. \\  
+
+In an effort to mitigate information loss, Fabian Yamaguchi and collaborators conducted research leading to the development of the Concept, Propagation, and Generation (CPG) graph. As discussed in Section \ref{section:2.1}, synthesized from Abstract Syntax Trees (ASTs), Control Flow Graphs (CFGs), and Control Dependence Graphs (CDGs), the CPG graph offers a multi-perspective representation of source code, encompassing data flows, execution flows, and syntactic structures. The research underscores the benefits of storing the CPG graph in graph databases like Neo4j, facilitating the use of the Cypher graph query language for seamless searching for security vulnerabilities based on various patterns. Due to these advantages, the CPG graph has found widespread adoption in subsequent studies on source code analysis\cite{cpg-ref3, cpg-ref1, cpg-ref4, cpg-ref2, 2019devign}. \\
+\newpage
+Beyond exploring techniques for source code representation and automatic feature extraction for machine learning and deep learning models, some studies propose features directly aimed at identifying security vulnerabilities. For instance, the study by Zhang et al\cite{hybrid-tool}. predefines a set of feature attributes for vulnerability detection. The source code undergoes analysis using Balzarotti's method\cite{saner} to ascertain the existence of each feature. Static analysis attributes are examined first, and in cases of suspected inaccuracies, dynamic analysis is performed by simulating the effects of functions that filter incoming data using various test datasets. The resulting vector, indicating the presence of specified attributes in the source code under consideration, serves as the feature vector for input into the machine learning classification model. \\
+
+Similarly, in the work by L. K. Shar and H. B. K. Tan\cite{sanitizer-paper-work}, a set of attributes related to checking and filtering sensitive input values is proposed, extracted from static analysis of the program's source code. This information is then employed to train a model predicting two security vulnerabilities: SQL Injection (SQLi) and Cross-site scripting (XSS). The commonality between these two studies lies in the use of predefined features based on research or experiential knowledge of specific vulnerabilities.\\
+
+However, manually defining attribute sets introduces a dependency on the accuracy of these predefined features in capturing the identifying characteristics of a security vulnerability. Another drawback is the lack of flexibility in adapting to new vulnerabilities. Identifying a vulnerability not previously analyzed requires manual steps such as collecting data on the vulnerability, analyzing its characteristics, and generalizing the features of the vulnerability into specific attributes. This data must then be incorporated into the model training process once again.\\
+
+Based on the information presented, it seems that opting for Code Property Graph (CPG) as the representation for source code strikes a balance between capturing detailed semantics and providing a flexible structure for further analysis. The CPG combines 3 code representation graphs such as Abstract Syntax Trees (ASTs), Control Flow Graphs (CFGs), and Control Dependence Graphs (CDGs), delivers a comprehensive perspective on the source code, encompassing data flows, execution flows, and syntactic structures. This multi-dimensional representation proves effective in capturing various aspects of program logic.\\
+
+Given these highlighted features, I decided to choose CPG as the source code representation before feeding it into the deep learning model.\\
+
+% In addition to exploring ways to represent source code and automatically extract features for machine learning and deep learning models, some studies directly propose features for identifying security vulnerabilities. For example, the study\cite{hybrid-tool} predefines a set of feature attributes for vulnerability detection. The source code is then analyzed using Balzarotti's method\cite{saner} to determine the existence of each feature: static analysis attributes are examined first, and if there is suspicion of inaccuracy, dynamic analysis is performed by simulating the effects of functions that filter incoming data by executing the code with various test datasets. The vector containing values indicating whether the specified attributes are present in the source code under consideration is the feature vector to be input into the machine learning classification model. Similarly, in the study\cite{sanitizer-paper-work}, two authors, L. K. Shar and H. B. K. Tan, also propose a set of attributes (Table\ref{table:suggest-feature}) related to checking and filtering sensitive input values, extracted from the static analysis of the program's source code. Then, information about these attributes is used to train a model that predicts two security vulnerabilities: SQL Injection (SQLi) and Cross-site scripting (XSS). The commonality between these two studies is that the features used for the model to identify vulnerabilities are predefined, based on research or experience with characteristics of specific vulnerabilities.\\
+% \newline
+% Defining a set of attributes manually introduces a dependency on whether the predefined features can accurately capture the identifying characteristics of a security vulnerability. Another drawback of using predefined features is the lack of flexibility in updating for new vulnerabilities. If you want the model to identify a vulnerability that has not been analyzed before, steps such as collecting data on the vulnerability, analyzing its characteristics, and generalizing the features of the vulnerability into specific features must be done manually, and the data needs to be incorporated into the model training process again.\\ 
+% Tuy nhiên, vì chỉ tập trung vào phân tích giai đoạn kiểm tra và sàng lọc giá trị đầu vào nên nghiên cứu này có thể không áp dụng được cho những loại lỗ hổng gây ra do logic luồng thực thi trong ứng dụng.\\
+% \newpage
+% \begin{table}[h]
+% \centering
+% \caption[Set of attributes to be determined from the source code]{Proposed set of source code attributes.}
+% \bgroup
+% \def\arraystretch{1.5}
+% \begin{tabular}{l p{0.7\textwidth}}
+%     \hline
+%     \hline
+%     \textbf{Attribute} & \textbf{Description} \\ 
+%     \hline
+%     \hline
+%     Client  & The number of nodes which access data from
+% external users \\
+%     \hline
+%     File   & The number of nodes which access data from
+% files  \\
+% \hline
+%     Database  & The number of nodes which access data from
+% database  \\
+% \hline
+%     Textdatabase  & Boolean value ‘TRUE’ if there is any textbased data accessed from database; ‘FALSE’
+% otherwise \\
+%     \hline
+%     Otherdatabase  & Boolean value ‘TRUE’ if there is any data except text-based data accessed from
+% database; ‘FALSE’ otherwise \\
+% \hline
+%     Session  & The number of nodes which access data from persistent data objects \\
+%     \hline
+%     Uninit & The number of nodes which reference uninitialized program variable \\
+%     \hline
+% SQL & The number of SQL sink nodes \\ 
+% \hline
+% HTML & The number of HTML sink nodes \\
+% \hline
+% SQLIsanitization & The number of nodes that apply language provided SQLI prevention functions \\
+% \hline
+% XSSsanitization & The number of nodes that apply language provided XSS prevention functions \\
+% \hline
+% ... & ... \\
+% \hline
+% Vulnerable? & Target attribute which indicates a class
+% label—Vulnerable or Not-Vulnerable \\
+%     \hline
+%     \hline
+% \end{tabular}
+% \egroup
+% \label{table:suggest-feature}
+% \end{table}
+\newpage
+\section{Applying data-driven techniques}
+\subsection{Machine learning method} 
+% Most other studies\cite{phpjoern-docs, sanitizer-paper-work}, not opting for a sequential structure representation like natural language, aim to vectorize the information present in the source code and train basic machine learning models for classification. This approach requires the vectorized data in the source code representation step to have high information value, as the classification quality of basic machine learning models heavily depends on this.
+
+In recent years, significant strides have been made in the field of vulnerability detection through advancements in data mining and machine learning. WAP\cite{wap} and WAPe\cite{wape} have introduced machine learning and data mining techniques to reduce the false alarm rate associated with vulnerability detection through taint analysis. These approaches are capable of identifying eight types of vulnerabilities, including Cross-site scripting, SQL Injection, OS command Injection, and more. \\
+
+In subsequent research, DEKANT\cite{dekant} incorporated the Hidden Markov Model\cite{hmm} (HMM) to characterize vulnerabilities based on sets of source code snippets marked as contaminated or uncontaminated. These code fragments are then fed into a natural language processing model for vulnerability prediction. These methodologies demonstrate effectiveness in detecting various categories of vulnerabilities. \\
+
+WIRECAML\cite{wirecaml2018} takes a unique approach by combining machine learning and taint analysis to identify Cross-site scripting (XSS) and SQL Injection (SQLI) vulnerabilities in PHP source code. The tool extracts meaningful data stream features by analyzing reachable variable definitions, contamination points, and reachable constants, optimizing the learning process of the machine learning model. Notably, WIRECAML outperforms previous static analysis methods such as PIXY, Rips, and WAP, achieving higher detection capabilities in terms of accuracy, recall rate, and F1 score. Using a decision tree classifier, WIRECAML attains a precision–recall curve score of 88\% for SQLI and 82\% for XSS, showcasing its superior performance in comparison to its predecessors.
+\newpage
+\subsection{Deep learning method}
+% In the development of security vulnerability detection tools, some studies choose to apply deep learning techniques to automatically generate features for source code classification. For example, the previously mentioned study\cite{app10051692} treats source code as natural language and then uses a combination of CNN models to learn the necessary features. Also, with the deep learning approach to source code analysis, researchers of the VulDeePecker tool\cite{vuldeepecker} employ ideas from LSTM to construct a neural network model for source code classification.
+
+Research on using deep learning to detect source code vulnerabilities has gained significant attention, particularly in the context of C and C++ programs\cite{stack-overflow, hyvuldect, vuldeepecker}. However, there is limited focus on PHP code vulnerability detection. TAP\cite{tap} introduces a static analysis method for detecting PHP vulnerabilities, relying on code tokens and deep learning. The tool utilizes a custom tokenizer to generate PHP code tokens and employs data-flow analysis to identify relevant function calls. TAP incorporates a sequence-based deep learning model that utilizes Word2Vec for token embedding and LSTM (Long Short-Term Memory) for training and classifying vulnerabilities. When compared with RIPS and WIRECAML, TAP demonstrates superior performance in terms of accuracy, F1 score, and AUC (Area Under the Curve) across both safe and unsafe test cases. \\
+
+Vulhunter\cite{vulhunter} takes a distinct approach to represent vulnerabilities using bytecode features. It identifies potentially suspicious code fragments by analyzing the Control Flow Graph (CFG) and Data Flow Graph (DFG), converting the code snippets to bytecode. Vulhunter vectorizes the bytecode fragment using Word2Vec and feeds it, along with the corresponding tag, into a BILSTM (Bi-directional Long Short-Term Memory) model. Evaluation results indicate that Vulhunter effectively detects SQL Injection (SQLI) and Cross-site scripting (XSS) vulnerabilities, outperforming RIPS in terms of recall and F1 scores. \\
+
+DeepTective\cite{hybridGNN} stands out as the first approach using Graph Neural Network techniques for identifying vulnerabilities in PHP source code. It combines Gated Recurrent Unit (GRU) and Graph Convolutional Network (GCN) to detect vulnerabilities such as Cross-site scripting, SQL Injection, and OS command Injection. DeepTective transforms source code into a sequence of tokens for GRU to analyze syntactic structural properties and extracts the Control Flow Graph (CFG) for GCN to learn semantic properties. The hybrid architecture claimed to achieve an impressive 99.92\% F1 score on synthetic data from the Software Assurance Reference Dataset (SARD).
